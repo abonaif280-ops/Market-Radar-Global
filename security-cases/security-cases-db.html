@@ -114,7 +114,7 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 .search-res div{padding:8px 10px;cursor:pointer;border-bottom:1px solid #f0f2f5;font-size:13px}
 .search-res div:hover{background:var(--soft)}
 .legend-heat{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-top:8px}
-.legend-heat .bar{height:12px;flex:0 0 220px;border-radius:6px;background:linear-gradient(to left,#d7191c,#f29e2e,#ffff8c,#00ccbc,#2c7bb6)}
+.legend-heat .bar{height:12px;flex:0 0 220px;border-radius:6px;background:linear-gradient(to right,#d7191c,#f29e2e,#ffff8c,#00ccbc,#2c7bb6)}
 .heat-wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);gap:14px}
 @media screen and (max-width:900px){.heat-wrap{grid-template-columns:1fr}}
 #heatMap{height:600px}
@@ -241,6 +241,20 @@ nav#tabs i{font-style:normal}
   .map{border:1px solid #999}
   .print-fixed{width:680px!important}
   .heat-wrap{grid-template-columns:1fr}
+  body[data-print=heat] #tab-heat>.card{border:0;padding:0;margin:0;box-shadow:none}
+  body[data-print=heat] #tab-heat .card>h2,body[data-print=heat] #heatFilterTxt{display:none!important}
+  body[data-print=heat] .heat-wrap{display:grid;grid-template-columns:690px minmax(0,1fr);gap:10px;break-inside:avoid;page-break-inside:avoid}
+  body[data-print=heat] #heatMap{height:400px!important;width:690px!important}
+  body[data-print=heat] #hotList h3,body[data-print=heat] .heat-wrap h3{font-size:11pt;margin:0 0 4px}
+  body[data-print=heat] #hotList p{margin:0 0 4px;font-size:8.5pt}
+  body[data-print=heat] #hotList table.t{font-size:8.5pt}
+  body[data-print=heat] #hotList table.t td,body[data-print=heat] #hotList table.t th{padding:2px 3px}
+  body[data-print=heat] #hotList tbody tr:nth-child(n+13){display:none}
+  body[data-print=heat] .pinfo table{font-size:8.5pt}
+  body[data-print=heat] .pinfo th,body[data-print=heat] .pinfo td{padding:2px 6px}
+  body[data-print=heat] .doc-head{padding-bottom:4px;margin-bottom:6px}
+  body[data-print=heat] .doc-head img{height:44px}
+  body[data-print=heat] .legend-heat{margin-top:4px}
 }
 </style>
 </head>
@@ -967,17 +981,17 @@ function reportInfo(kind){return`<div class="pinfo"><table>${reportRows(kind).ma
 function setPage(o){let s=$('#pageStyle');if(!s){s=document.createElement('style');s.id='pageStyle';document.head.appendChild(s);}s.textContent=`@media print{@page{size:A4 ${o};margin:10mm}}`;}
 function chartsToImg(){CHARTS.forEach(ch=>{try{const img=ch.canvas.parentNode.querySelector('img.pimg');if(img)img.src=ch.toBase64Image('image/png',1);}catch{}});}
 async function printView(kind){
-  document.body.dataset.print=kind;setPage(kind==='list'?'landscape':'portrait');
+  document.body.dataset.print=kind;setPage(kind==='list'||kind==='heat'?'landscape':'portrait');
   fillPrintHead(kind);chartsToImg();cmpChartsToImg();
   const H=kind==='stats'?HS:kind==='heat'?HH:null;
   if(H){const ov=document.createElement('div');ov.className='overlay';ov.textContent='⏳ جارٍ تجهيز التقرير للطباعة...';document.body.appendChild(ov);
-    H.map.getContainer().classList.add('print-fixed');H.map.getContainer().style.height='520px';
+    if(kind==='heat'){H.map.getContainer().style.width='690px';H.map.getContainer().style.height='400px';}else{H.map.getContainer().classList.add('print-fixed');H.map.getContainer().style.height='520px';}
     kind==='stats'?paintHeat(HS,filtered(),{radius:26,markers:false}):paintHeat(HH,filtered(),{weight:$('#hWeight').value,radius:+$('#hRadius').value,markers:$('#hMarkers').checked});
     await sleep(1800);ov.remove();}
   window.print();
 }
 window.addEventListener('beforeprint',()=>{if(!document.body.dataset.print&&PTITLES[curTab])fillPrintHead(curTab);chartsToImg();cmpChartsToImg();});
-window.addEventListener('afterprint',()=>{delete document.body.dataset.print;[HS,HH].forEach(H=>{if(H){const el=H.map.getContainer();el.classList.remove('print-fixed');el.style.height='';H.map.invalidateSize();}});});
+window.addEventListener('afterprint',()=>{delete document.body.dataset.print;[HS,HH].forEach(H=>{if(H){const el=H.map.getContainer();el.classList.remove('print-fixed');el.style.height='';el.style.width='';H.map.invalidateSize();}});});
 
 /* ================= Excel (منسق) ================= */
 const XC={dark:'FF0B3D2E',pri:'FF0F5132',alt:'FFF1F7F4',line:'FF8FB09F',white:'FFFFFFFF',tot:'FFD5EBDF',sec:'FFA8842A'};
