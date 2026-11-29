@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--bg:#f2f4f7;--card:#fff;--ink:#1d2733;--muted:#667085;--line:#dde3ea;--pri:#0f5132;--pri2:#157a55;--soft:#e7f3ed;--acc:#a8842a;--danger:#b42318;--warn:#b54708;--blue:#1d5fa8}
+:root{--bg:#f2f4f7;--card:#fff;--ink:#000;--muted:#262626;--line:#cfd6de;--pri:#0f5132;--pri2:#157a55;--soft:#e7f3ed;--acc:#a8842a;--danger:#b42318;--warn:#b54708;--blue:#1d5fa8}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;font-weight:500;line-height:1.6;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font-family:inherit;font-size:14px}
 .hidden{display:none!important}
 .app-head{background:linear-gradient(135deg,#0b3d2e,#15664d);color:#fff;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:1500;box-shadow:0 2px 8px rgba(0,0,0,.15)}
@@ -30,7 +30,7 @@ main{max-width:1400px;margin:0 auto;padding:16px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.g2,.g3,.g4{grid-template-columns:1fr}main{padding:10px}}
-label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;color:#344054}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:14.5px;color:#000}
 label.f>span.req::after{content:' *';color:var(--danger)}
 input,select,textarea{border:1px solid #cfd6df;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid #9fd3bb;border-color:var(--pri2)}
@@ -60,7 +60,11 @@ table.t td input,table.t td select{padding:6px 8px}
 .map{height:380px;border-radius:10px;border:1px solid var(--line);z-index:1}
 .leaflet-container{direction:ltr;font-family:inherit}
 .leaflet-popup-content{direction:rtl;text-align:right}
-.hint{font-size:12.5px;color:var(--muted)}
+.hint{font-size:13.5px;color:var(--muted);font-weight:600}
+input,select,textarea{color:#000;font-weight:600}
+input::placeholder,textarea::placeholder{color:#6b6b6b;font-weight:500}
+table.t td{color:#000;font-weight:600}
+.mob-only{display:none!important}
 .badge{background:var(--soft);color:var(--pri);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
 .badge.warn{background:#fff4e5;color:var(--warn)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -93,7 +97,7 @@ table.t td input,table.t td select{padding:6px 8px}
 .chip button{border:0;background:#e4e8ee;border-radius:50%;width:20px;height:20px;cursor:pointer;color:var(--danger);font-weight:800;line-height:1}
 .list-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 .banner{background:#fff4e5;border-bottom:1px solid #f7c98b;color:#7a3a05;padding:8px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 18px;border-radius:10px;z-index:3000;opacity:0;transition:.3s;pointer-events:none;font-weight:700}
+#toast{position:fixed;bottom:20px;max-width:92vw;text-align:center;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 18px;border-radius:10px;z-index:3000;opacity:0;transition:.3s;pointer-events:none;font-weight:700}
 #toast.show{opacity:1}#toast.err{background:var(--danger)}
 #modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:2500;display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
 #modal.open{display:flex}
@@ -121,6 +125,77 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 .dup{font-size:11.5px;color:var(--warn);font-weight:700;display:block}
 .nomap{display:flex;align-items:center;justify-content:center;background:#f6f7f9;color:var(--muted);text-align:center;padding:20px}
 .pos-rel{position:relative}
+nav#tabs .sh{display:none}
+nav#tabs i{font-style:normal}
+/* ======== الجوال ======== */
+@media (max-width:760px){
+  body{font-size:16px;padding-bottom:74px}
+  input,select,textarea{font-size:16px;padding:10px}
+  .btn{padding:10px 14px;font-size:15px}.btn.sm{padding:8px 12px;font-size:14px}
+  .mob-only{display:flex!important}
+  .app-head{position:static;padding:10px 12px}
+  .brand img{height:38px}.brand h1{font-size:16px}.brand small{font-size:12px}
+  nav#tabs{position:fixed;bottom:0;left:0;right:0;z-index:1600;background:#0b3d2e;display:grid;grid-template-columns:repeat(6,1fr);gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+  nav#tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;border:0;background:none;font-size:11.5px;border-radius:8px}
+  nav#tabs button i{font-size:19px}
+  nav#tabs .lg{display:none}nav#tabs .sh{display:block}
+  nav#tabs button.active{background:#fff;color:var(--pri)}
+  main{padding:10px}
+  .card{padding:12px;border-radius:10px}
+  .card>h2,.card>h3{font-size:16px}
+  #filterBar{padding:0 10px;margin-top:10px}
+  #filterBar:not(.open) .card{display:none}
+  #filterBar.open .card{margin-top:8px}
+  #filterBar .fgrid{grid-template-columns:1fr 1fr}
+  #filterBar .w2{grid-column:1/-1}
+  .hpick{flex-wrap:wrap}.hpick select{flex:1;min-width:0}
+  .grid.g4,.grid.g3,.grid.g2{grid-template-columns:1fr}
+  .map{height:300px}#heatMap{height:420px}#statsHeat{height:340px}
+  .stat-card .chart{height:230px}
+  .kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:22px}
+  .banner{font-size:13px;padding:8px 12px}
+  #toast{bottom:84px}
+  #modal{padding:0}.modal-box{border-radius:0;min-height:100vh;padding:14px}
+  .doc-head{flex-wrap:wrap}.doc-head img{height:44px}.doc-head h2{font-size:17px}
+  table.kv th,table.kv td{display:block;width:100%}
+  .list-cards{grid-template-columns:1fr}
+  .chip{padding:5px 8px 5px 12px}.chip button{width:26px;height:26px}
+  /* جداول الإدخال كبطاقات */
+  #personsTbl thead,#itemsTbl thead,#listTbl thead{display:none}
+  #personsTbl,#personsTbl tbody,#itemsTbl,#itemsTbl tbody,#listTbl,#listTbl tbody{display:block;width:100%}
+  #personsTbl tr,#itemsTbl tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:#fafbfc;position:relative}
+  #personsTbl td,#itemsTbl td{border:0;padding:0;text-align:right}
+  #personsTbl td::before,#itemsTbl td::before{display:block;font-size:13px;font-weight:800;color:#000;margin-bottom:3px}
+  #personsTbl td.idx,#itemsTbl td.idx{grid-column:1/-1;width:auto;color:var(--pri);font-size:15px}
+  #personsTbl td.idx::before{content:'الشخص رقم';display:inline;margin-left:6px}
+  #itemsTbl td.idx::before{content:'الصنف رقم';display:inline;margin-left:6px}
+  #personsTbl td:nth-child(2){grid-column:1/-1}
+  #personsTbl td:nth-child(2)::before{content:'الاسم'}
+  #personsTbl td:nth-child(3)::before{content:'الجنسية'}
+  #personsTbl td:nth-child(4)::before{content:'نوع الهوية'}
+  #personsTbl td:nth-child(5)::before{content:'رقم الهوية'}
+  #personsTbl td:nth-child(6)::before{content:'الجنس'}
+  #itemsTbl td:nth-child(2){grid-column:1/-1}
+  #itemsTbl td:nth-child(2)::before{content:'الصنف / المضبوط'}
+  #itemsTbl td:nth-child(3)::before{content:'الكمية'}
+  #itemsTbl td:nth-child(4)::before{content:'الوحدة'}
+  #personsTbl td:last-child,#itemsTbl td:last-child{position:absolute;top:8px;left:8px}
+  #personsTbl td:last-child::before,#itemsTbl td:last-child::before{content:none}
+  .icon{width:34px;height:34px}
+  /* سجل الحالات كبطاقات */
+  #listTbl tr{display:block;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:8px 10px;background:#fff!important}
+  #listTbl td{display:block;border:0;border-bottom:1px dashed #e3e7ec;padding:5px 0;text-align:right;align-items:flex-start}
+  #listTbl td:last-child{border:0;padding-top:8px}
+  #listTbl td::before{display:inline-block;width:105px;vertical-align:top;font-weight:800;color:var(--pri);font-size:13.5px}
+  #listTbl td:nth-child(1)::before{content:'م'}#listTbl td:nth-child(2)::before{content:'رقم الحالة'}
+  #listTbl td:nth-child(3)::before{content:'التاريخ هـ'}#listTbl td:nth-child(4)::before{content:'التاريخ م'}
+  #listTbl td:nth-child(5)::before{content:'نوع الحالة'}#listTbl td:nth-child(6)::before{content:'الفرقة'}
+  #listTbl td:nth-child(7)::before{content:'المقبوض عليهم'}#listTbl td:nth-child(8)::before{content:'المضبوطات'}
+  #listTbl td:nth-child(9)::before{content:'الموقع'}#listTbl td:nth-child(10)::before{content:'الإجراء'}
+  #listTbl td[colspan]::before{content:none}
+  .stat-card table.t,.card table.t{font-size:13px}
+}
+
 @media print{
   @page{size:A4 portrait;margin:10mm}
   body{background:#fff;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -152,18 +227,19 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 <header class="app-head">
   <div class="brand"><img id="hdrLogo" class="hidden" alt=""><div><h1 id="hdrOrg">قاعدة بيانات الحالات الأمنية</h1><small id="hdrSub">تسجيل الحالات والمقبوض عليهم والإحصائيات</small></div></div>
   <nav id="tabs">
-    <button data-tab="form" class="active">➕ تسجيل حالة</button>
-    <button data-tab="list">📋 سجل الحالات</button>
-    <button data-tab="stats">📊 الإحصائيات</button>
-    <button data-tab="compare">📈 المقارنات</button>
-    <button data-tab="heat">🔥 الخريطة الحرارية</button>
-    <button data-tab="settings">⚙️ الإعدادات</button>
+    <button data-tab="form" class="active"><i>➕</i> <span class="lg">تسجيل حالة</span><span class="sh">تسجيل</span></button>
+    <button data-tab="list"><i>📋</i> <span class="lg">سجل الحالات</span><span class="sh">السجل</span></button>
+    <button data-tab="stats"><i>📊</i> <span class="lg">الإحصائيات</span><span class="sh">إحصاء</span></button>
+    <button data-tab="compare"><i>📈</i> <span class="lg">المقارنات</span><span class="sh">مقارنة</span></button>
+    <button data-tab="heat"><i>🔥</i> <span class="lg">الخريطة الحرارية</span><span class="sh">الحرارية</span></button>
+    <button data-tab="settings"><i>⚙️</i> <span class="lg">الإعدادات</span><span class="sh">إعدادات</span></button>
   </nav>
 </header>
 <div id="backupBanner" class="banner hidden"><span id="backupMsg"></span><button class="btn sm gold" onclick="exportBackup()">💾 أخذ نسخة احتياطية الآن</button></div>
 
 <!-- شريط الفلاتر المشترك -->
 <div id="filterBar" class="hidden">
+  <button class="btn sec mob-only" id="fToggle" style="width:100%;justify-content:space-between">🔎 الفلاتر والبحث <span class="badge" id="fToggleCount"></span></button>
   <div class="card">
     <div class="fgrid">
       <label class="f w2">من تاريخ (هجري)<div id="fFrom"></div></label>
@@ -245,7 +321,7 @@ table.kv td{padding:7px;border:1px solid var(--line)}
       <div class="grid g3" style="margin-bottom:10px">
         <label class="f pos-rel">بحث عن مكان<input id="placeSearch" placeholder="اكتب اسم حي/شارع/معلم ثم Enter"><div id="placeRes" class="search-res hidden"></div></label>
         <label class="f"><span>الإحداثي</span><input id="cCoord" placeholder="24.467200, 39.611100" dir="ltr"></label>
-        <label class="f"><span>التسمية</span><input id="cLabel" list="dl-labels" placeholder="اسم الموقع (يُعبّأ تلقائيًا إن عُرف)"></label>
+        <label class="f"><span>التسمية</span><input id="cLabel" list="dl-labels" placeholder="اسم الحي (يُعبّأ تلقائيًا عند اختيار الموقع)"></label>
       </div>
       <div class="row" style="margin-bottom:8px">
         <button class="btn sm sec" id="myLoc">📡 موقعي الحالي</button>
@@ -579,13 +655,16 @@ function noMap(id){const el=document.getElementById(id);el.classList.add('nomap'
 function parseCoord(s){const m=String(s||'').replace(/[،؛]/g,',').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];if(Math.abs(a)>90||Math.abs(b)>180)return null;return[a,b];}
 function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function nearestKnown(lat,lng,maxM){let best=null,bd=maxM;CASES.forEach(c=>{if(c.label&&c.lat!=null&&c.id!==editingId){const d=dist(lat,lng,c.lat,c.lng);if(d<bd){bd=d;best=c.label;}}});return best;}
+function hayName(n){n=String(n).trim();return /^(حي|حى)\s/.test(n)?n.replace(/^حى/,'حي'):'حي '+n;}
 async function reverseGeocode(lat,lng){
-  const k=nearestKnown(lat,lng,250);if(k)return{name:k,src:'موقع مسجل سابقًا'};
+  const k=nearestKnown(lat,lng,150);if(k&&/^حي\s/.test(k))return{name:k,src:'حي مسجل سابقًا'};
   try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&accept-language=ar`,{signal:ctl.signal});
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=ar`,{signal:ctl.signal});
     const j=await r.json(),a=j.address||{};
-    const parts=[j.name,a.road,a.neighbourhood||a.quarter||a.suburb||a.city_district,a.city||a.town||a.village].filter(Boolean);
-    const u=[...new Set(parts)];return u.length?{name:u.slice(0,3).join('، '),src:'الخريطة'}:null;}catch{return null;}
+    let hay=a.neighbourhood||a.quarter||a.suburb||a.residential||a.city_district||a.district;
+    if(!hay){const r2=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14&accept-language=ar`,{signal:ctl.signal});const j2=await r2.json(),a2=j2.address||{};
+      hay=a2.neighbourhood||a2.quarter||a2.suburb||a2.city_district||(j2.addresstype==='suburb'||j2.addresstype==='neighbourhood'||j2.addresstype==='quarter'?j2.name:'');}
+    if(!hay)return null;hay=hayName(hay);return{name:hay,src:'من الخريطة'};}catch{return null;}
 }
 function initFormMap(){
   if(!MAPOK())return noMap('formMap');
@@ -598,8 +677,8 @@ async function setFormLoc(lat,lng,lookup,center){
     if(center)fMap.setView([lat,lng],Math.max(fMap.getZoom(),15));}
   if(lookup&&(!$('#cLabel').value.trim()||labelAuto)){
     $('#locHint').textContent='⏳ جارٍ تحديد اسم الموقع...';const r=await reverseGeocode(lat,lng);
-    if(r){$('#cLabel').value=r.name;labelAuto=true;$('#locHint').textContent=`✔ تم تعبئة التسمية تلقائيًا (${r.src}) — يمكنك تعديلها.`;}
-    else $('#locHint').textContent='لم يُعرف اسم الموقع — اكتب التسمية يدويًا.';
+    if(r){$('#cLabel').value=r.name;labelAuto=true;$('#locHint').textContent=`✔ تم تعبئة التسمية باسم الحي (${r.src}) — يمكنك تعديلها.`;}
+    else $('#locHint').textContent='لم يُعرف اسم الحي لهذه النقطة — اكتب اسم الحي يدويًا.';
   }
 }
 async function placeSearch(){
@@ -923,7 +1002,7 @@ function showTab(t){curTab=t;$$('#tabs button').forEach(b=>b.classList.toggle('a
   $('#filterBar').classList.toggle('hidden',!['list','stats','heat','compare'].includes(t));$('#filterBar').classList.toggle('cmp-mode',t==='compare');
   $$('[data-preset]').forEach(b=>b.classList.toggle('hidden',t==='compare'));$('#presetLbl').classList.toggle('hidden',t==='compare');refreshView();
   if(t==='form'&&fMap)setTimeout(()=>fMap.invalidateSize(),50);if(t==='settings')renderSettings();}
-function refreshView(){$('#fCount').textContent=['list','stats','heat'].includes(curTab)?filtered().length+' حالة مطابقة':'';
+function refreshView(){$('#fCount').textContent=['list','stats','heat'].includes(curTab)?filtered().length+' حالة مطابقة':'';$('#fToggleCount').textContent=$('#fCount').textContent;
   if(curTab==='compare')setTimeout(renderCompare,30);
   if(curTab==='list')renderList();else if(curTab==='stats')setTimeout(renderStats,30);else if(curTab==='heat')setTimeout(renderHeat,30);}
 
@@ -945,7 +1024,8 @@ async function init(){
   $('#mChips').addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(b){FORM_MEMBERS.splice(+b.dataset.mi,1);renderMChips();}});
   renderDatalists();initFormMap();resetForm(false);
   // أحداث
-  $$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+  $$('#tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);window.scrollTo(0,0);});
+  $('#fToggle').onclick=()=>$('#filterBar').classList.toggle('open');
   $('#addPerson').onclick=()=>addPersonRow();$('#addItem').onclick=()=>addItemRow();
   $('#saveCase').onclick=saveCase;$('#resetForm').onclick=()=>{if(confirm('تفريغ النموذج؟'))resetForm(false);};$('#cancelEdit').onclick=()=>resetForm(false);
   $('#cCoord').addEventListener('change',()=>{const ll=parseCoord($('#cCoord').value);if(ll)setFormLoc(ll[0],ll[1],true,true);else if($('#cCoord').value.trim())toast('صيغة الإحداثي غير صحيحة',true);});
@@ -955,7 +1035,7 @@ async function init(){
   $('#myLoc').onclick=()=>{if(!navigator.geolocation)return toast('تحديد الموقع غير مدعوم',true);navigator.geolocation.getCurrentPosition(p=>setFormLoc(p.coords.latitude,p.coords.longitude,true,true),()=>toast('تعذّر تحديد موقعك',true),{enableHighAccuracy:true,timeout:10000});};
   $('#placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();placeSearch();}});
   $('#placeRes').addEventListener('click',e=>{const d=e.target.closest('[data-lat]');if(!d)return;$('#placeRes').classList.add('hidden');
-    $('#cLabel').value=d.dataset.name;labelAuto=false;setFormLoc(+d.dataset.lat,+d.dataset.lng,false,true);});
+    $('#cLabel').value='';labelAuto=true;setFormLoc(+d.dataset.lat,+d.dataset.lng,true,true);});
   document.addEventListener('click',e=>{if(!e.target.closest('#placeRes,#placeSearch'))$('#placeRes').classList.add('hidden');});
   ['fType','fSquad','fMember','fNat','fAction','fGender','fIdType'].forEach(id=>document.getElementById(id).addEventListener('change',refreshView));
   let deb;['fLabel','fQ'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(refreshView,350);}));
