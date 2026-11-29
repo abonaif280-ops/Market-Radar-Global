@@ -1007,9 +1007,22 @@ function refreshView(){$('#fCount').textContent=['list','stats','heat'].includes
   if(curTab==='list')renderList();else if(curTab==='stats')setTimeout(renderStats,30);else if(curTab==='heat')setTimeout(renderHeat,30);}
 
 /* ================= التشغيل ================= */
+function storageProblem(reason){
+  const d=document.createElement('div');d.className='banner';d.style.cssText='background:#fdecea;border-color:#f1a39b;color:#7a1109;display:block;line-height:1.8';
+  d.innerHTML=`<b>⛔ الحفظ غير متاح في هذه الطريقة من فتح الملف</b> (${esc(reason)})<br>
+  السبب غالبًا أن الملف مفتوح من <b>معاينة</b> (واتساب، تيليجرام، تطبيق الملفات، البريد، Google Drive) وليس من متصفح كامل، وهذه المعاينات لا تسمح بقاعدة بيانات دائمة.<br>
+  الحل: افتح الملف في <b>Chrome</b> (أندرويد) أو <b>Safari</b> (آيفون) مباشرة، والأفضل فتحه من <b>رابط https</b> ثم «إضافة إلى الشاشة الرئيسية».`;
+  document.body.insertBefore(d,document.body.children[1]);
+  $('#saveCase').disabled=true;$('#saveCase').style.opacity=.5;
+}
 async function init(){
-  if(!window.indexedDB){alert('المتصفح لا يدعم قاعدة البيانات المحلية');return;}
-  await DB.open();await loadAll();
+  const ua=navigator.userAgent;
+  if(/FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|Snapchat|TikTok|; wv\)/i.test(ua))storageProblem('متصفح داخل تطبيق');
+  if(!window.indexedDB){storageProblem('المتصفح لا يدعم قاعدة البيانات');return;}
+  try{await Promise.race([DB.open(),sleep(6000).then(()=>{throw new Error('انتهت المهلة')})]);
+    await DB.put('meta',{key:'probe',value:Date.now()});if(!(await DB.get('meta','probe')))throw new Error('فشل اختبار الكتابة');}
+  catch(e){storageProblem(e&&e.message||'تعذّر فتح قاعدة البيانات');return;}
+  await loadAll();
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch{}
   applyOrg();
   datePick=HijriPicker($('#cDateH'));datePick.onUpdate=r=>{$('#cDateG').value=r&&!r.error?fmtG(r.g):(r&&r.error?'⚠ تاريخ غير صحيح':'');};datePick.set(datePick.get().h);
