@@ -308,6 +308,7 @@ def export_backup(password: str) -> tuple[Path, int]:
 def load_program():
     if apply_pending_db():
         print("Imported backup applied.")
+    os.environ["REPORTS_SERVER"] = "1"  # البرنامج يُظهر زري «تصدير/استيراد نسخة كاملة مشفرة»
     os.chdir(PROGRAM)
     sys.path.insert(0, str(PROGRAM))
     import app as A  # noqa: PLC0415 — app.py داخل البرنامج المفكوك
