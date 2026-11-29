@@ -120,6 +120,8 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 #heatMap{height:600px}
 #statsHeat{height:430px}
 #printHead{display:none}
+.sync{display:inline-block;margin-top:3px;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.15)}
+.sync:empty{display:none}.sync.ok{background:#d1fadf;color:#05603a}.sync.saving{background:#fef0c7;color:#93370d}.sync.err{background:#fee4e2;color:#b42318}.sync.local{background:rgba(255,255,255,.18);color:#fff}
 #printInfo{display:none}
 .pinfo{border:1.5px solid #0f5132;border-radius:8px;margin:0 0 12px;overflow:hidden;break-inside:avoid}
 .pinfo .ptitle{background:#0f5132;color:#fff;text-align:center;font-weight:800;font-size:15pt;padding:6px}
@@ -261,7 +263,7 @@ nav#tabs i{font-style:normal}
 <body>
 <noscript>يجب تفعيل JavaScript لتشغيل قاعدة البيانات.</noscript>
 <header class="app-head">
-  <div class="brand"><img id="hdrLogo" class="hidden" alt=""><div><h1 id="hdrOrg">قاعدة بيانات الحالات الأمنية</h1><small id="hdrSub">تسجيل الحالات والمقبوض عليهم والإحصائيات</small></div></div>
+  <div class="brand"><img id="hdrLogo" class="hidden" alt=""><div><h1 id="hdrOrg">قاعدة بيانات الحالات الأمنية</h1><small id="hdrSub">تسجيل الحالات والمقبوض عليهم والإحصائيات</small><div id="syncBadge" class="sync"></div></div></div>
   <nav id="tabs">
     <button data-tab="form" class="active"><i>➕</i> <span class="lg">تسجيل حالة</span><span class="sh">تسجيل</span></button>
     <button data-tab="list"><i>📋</i> <span class="lg">سجل الحالات</span><span class="sh">السجل</span></button>
@@ -572,7 +574,7 @@ const DB={db:null,
       if(!db.objectStoreNames.contains('log'))db.createObjectStore('log',{keyPath:'id',autoIncrement:true});};
     r.onsuccess=()=>{this.db=r.result;res();};r.onerror=()=>rej(r.error);r.onblocked=()=>toast('أغلق النوافذ الأخرى المفتوحة لنفس الملف',true);});},
   run(stores,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(stores,mode);let out;const r=fn(t,v=>out=v);
-    if(r&&'onsuccess' in r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});},
+    if(r&&'onsuccess' in r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>{if(mode==='readwrite')scheduleSync();res(out);};t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});},
   all(s){return this.run([s],'readonly',t=>t.objectStore(s).getAll());},
   get(s,k){return this.run([s],'readonly',t=>t.objectStore(s).get(k));},
   put(s,v){return this.run([s],'readwrite',t=>t.objectStore(s).put(v));},
@@ -595,7 +597,7 @@ function saveCaseTx(rec,isNew){return new Promise((res,rej)=>{
   const t=DB.db.transaction(['cases','meta','log'],'readwrite');const cs=t.objectStore('cases'),ms=t.objectStore('meta'),lg=t.objectStore('log');let id=rec.id;
   const put=()=>{const r=cs.put(rec);r.onsuccess=()=>{id=r.result;lg.add({at:new Date().toISOString(),action:isNew?'إضافة حالة':'تعديل حالة',caseNo:rec.caseNo});};};
   if(isNew){delete rec.id;const g=ms.get('serial');g.onsuccess=()=>{const n=(g.result?g.result.value:0)+1;ms.put({key:'serial',value:n});rec.serial=n;put();};}else put();
-  t.oncomplete=()=>res(id);t.onerror=e=>{e.preventDefault();rej(t.error);};t.onabort=()=>rej(t.error);});}
+  t.oncomplete=()=>{scheduleSync();res(id);};t.onerror=e=>{e.preventDefault();rej(t.error);};t.onabort=()=>rej(t.error);});}
 function deleteCaseTx(c){return DB.run(['cases','log'],'readwrite',t=>{t.objectStore('cases').delete(c.id);t.objectStore('log').add({at:new Date().toISOString(),action:'حذف حالة',caseNo:c.caseNo});});}
 
 /* ================= القوائم المنسدلة (datalist) ================= */
@@ -1156,9 +1158,9 @@ async function importBackup(file){
   if(CASES.length)await exportBackup();
   await DB.run(['cases','lists','meta','log'],'readwrite',t=>{['cases','lists','meta','log'].forEach(s=>{const st=t.objectStore(s);st.clear();(data[s]||[]).forEach(v=>st.put(v));});
     t.objectStore('log').add({at:new Date().toISOString(),action:'استرجاع نسخة احتياطية',caseNo:`${data.cases.length} حالة`});});
-  toast('✔ تم الاسترجاع بنجاح');setTimeout(()=>location.reload(),800);
+  if(SRV.on)await pushNow();toast('✔ تم الاسترجاع بنجاح');setTimeout(()=>location.reload(),800);
 }
-async function checkBackup(){const lb=await getMeta('lastBackup',0),days=(Date.now()-lb)/864e5;
+async function checkBackup(){if(SRV.on){$('#backupBanner').classList.add('hidden');return;}const lb=await getMeta('lastBackup',0),days=(Date.now()-lb)/864e5;
   const show=CASES.length>0&&(!lb||days>7);$('#backupBanner').classList.toggle('hidden',!show);
   if(show)$('#backupMsg').textContent=lb?`⚠ مضى ${Math.floor(days)} يومًا على آخر نسخة احتياطية.`:'⚠ لم تؤخذ أي نسخة احتياطية حتى الآن — احمِ بياناتك.';}
 function applyOrg(){$('#hdrOrg').textContent=ORG.org||'قاعدة بيانات الحالات الأمنية';$('#hdrSub').textContent=ORG.org?(ORG.sub?ORG.sub+' — ':'')+'قاعدة بيانات الحالات الأمنية':'تسجيل الحالات والمقبوض عليهم والإحصائيات';
@@ -1183,6 +1185,28 @@ function storageProblem(reason){
   document.body.insertBefore(d,document.body.children[1]);
   $('#saveCase').disabled=true;$('#saveCase').style.opacity=.5;
 }
+/* ================= الربط بملف البيانات (وضع التشغيل عبر تشغيل.bat) ================= */
+const SRV={on:false,ready:false,timer:null,last:null,dirty:false};
+async function srvDetect(){if(!/^https?:$/.test(location.protocol))return false;
+  try{const r=await fetch('api/data',{cache:'no-store'});if(!r.ok)return false;return await r.json();}catch{return false;}}
+async function dumpAll(){return{app:'SecurityCasesDB',version:1,savedAt:new Date().toISOString(),cases:await DB.all('cases'),lists:await DB.all('lists'),
+  meta:(await DB.all('meta')).filter(m=>m.key!=='probe'),log:await DB.all('log')};}
+function replaceAll(data){return DB.run(['cases','lists','meta','log'],'readwrite',t=>{['cases','lists','meta','log'].forEach(n=>{const st=t.objectStore(n);st.clear();(data[n]||[]).forEach(v=>st.put(v));});});}
+function scheduleSync(){if(!SRV.on||!SRV.ready)return;SRV.dirty=true;clearTimeout(SRV.timer);SRV.timer=setTimeout(pushNow,300);setSync('saving');}
+async function pushNow(){if(!SRV.on)return;clearTimeout(SRV.timer);
+  try{const r=await fetch('api/data',{method:'PUT',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(await dumpAll())});
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||r.status);SRV.last=new Date();SRV.dirty=false;setSync('ok');}
+  catch(e){setSync('err');toast('⚠ تعذّر الحفظ في ملف البيانات — تأكد أن نافذة التشغيل مفتوحة',true);}}
+function setSync(st){const el=$('#syncBadge');if(!el)return;el.className='sync '+st;
+  el.textContent=st==='ok'?`🟢 متصل بملف البيانات — آخر حفظ ${SRV.last?pad(SRV.last.getHours())+':'+pad(SRV.last.getMinutes()):''}`:
+    st==='saving'?'🟡 جارٍ الحفظ في ملف البيانات...':st==='err'?'🔴 غير متصل بملف البيانات — أعد تشغيل البرنامج من «تشغيل.bat»':'⚪ وضع المتصفح فقط (بدون ملف بيانات)';}
+window.addEventListener('beforeunload',e=>{if(SRV.on&&SRV.dirty){e.preventDefault();e.returnValue='';}});
+async function initServer(){
+  const srv=await srvDetect();if(srv===false){setSync('local');return;}
+  SRV.on=true;const local=(await DB.all('cases')).length;
+  if(srv&&srv.app==='SecurityCasesDB'&&Array.isArray(srv.cases)&&(srv.cases.length>0||local===0)){await replaceAll(srv);SRV.ready=true;SRV.last=srv.savedAt?new Date(srv.savedAt):new Date();setSync('ok');}
+  else{SRV.ready=true;await pushNow();if(local)toast(`✔ تم إنشاء ملف البيانات ونقل ${local} حالة إليه`);}
+}
 async function init(){
   const ua=navigator.userAgent;
   if(/FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|Snapchat|TikTok|; wv\)/i.test(ua))storageProblem('متصفح داخل تطبيق');
@@ -1190,6 +1214,7 @@ async function init(){
   try{await Promise.race([DB.open(),sleep(6000).then(()=>{throw new Error('انتهت المهلة')})]);
     await DB.put('meta',{key:'probe',value:Date.now()});if(!(await DB.get('meta','probe')))throw new Error('فشل اختبار الكتابة');}
   catch(e){storageProblem(e&&e.message||'تعذّر فتح قاعدة البيانات');return;}
+  await initServer();
   await loadAll();
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch{}
   applyOrg();
