@@ -571,6 +571,7 @@ async function saveCase(){
 
 /* ================= الخرائط ================= */
 const MAPOK=()=>typeof L!=='undefined';
+if(typeof L!=='undefined'&&L.HeatLayer){const _rd=L.HeatLayer.prototype._redraw;L.HeatLayer.prototype._redraw=function(){if(!this._map||!this._canvas||!this._canvas.width||!this._canvas.height)return;return _rd.call(this);};}
 function addBase(map){const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
   osm.addTo(map);L.control.layers({'خريطة الشوارع':osm,'قمر صناعي':sat}).addTo(map);}
