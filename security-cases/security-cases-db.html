@@ -28,8 +28,8 @@ main{max-width:1400px;margin:0 auto;padding:16px}
 .card>h2,.card>h3{margin:0 0 12px;font-size:17px;color:var(--pri);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .grid{display:grid;gap:12px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.g2,.g3,.g4{grid-template-columns:1fr}main{padding:10px}}
+@media screen and (max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media screen and (max-width:600px){.g2,.g3,.g4{grid-template-columns:1fr}main{padding:10px}}
 label.f{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:14.5px;color:#000}
 label.f>span.req::after{content:' *';color:var(--danger)}
 input,select,textarea{border:1px solid #cfd6df;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
@@ -72,7 +72,7 @@ table.t td{color:#000;font-weight:600}
 .kpi b{display:block;font-size:26px;color:var(--pri);font-weight:800}
 .kpi span{font-size:13px;color:var(--muted);font-weight:700}
 .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(max-width:900px){.stat-grid{grid-template-columns:1fr}}
+@media screen and (max-width:900px){.stat-grid{grid-template-columns:1fr}}
 .stat-card .chart{position:relative;height:260px}
 .stat-card .chart img.pimg{display:none;width:100%;height:auto}
 .stat-card table{margin-top:10px}
@@ -85,7 +85,7 @@ table.t td{color:#000;font-weight:600}
 .cmp-up{color:#b42318;font-weight:800}.cmp-down{color:#157a55;font-weight:800}.cmp-eq{color:#667085}
 #filterBar.cmp-mode .w2{display:none}
 .cmp-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(max-width:900px){.cmp-periods{grid-template-columns:1fr}}
+@media screen and (max-width:900px){.cmp-periods{grid-template-columns:1fr}}
 .per-box{border:2px solid var(--line);border-radius:10px;padding:12px}
 .per-box.a{border-color:#15664d;background:#f3faf6}.per-box.b{border-color:#1d5fa8;background:#f3f7fc}
 .per-box h4{margin:0 0 8px}
@@ -116,10 +116,17 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 .legend-heat{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-top:8px}
 .legend-heat .bar{height:12px;flex:0 0 220px;border-radius:6px;background:linear-gradient(to left,#d7191c,#f29e2e,#ffff8c,#00ccbc,#2c7bb6)}
 .heat-wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);gap:14px}
-@media(max-width:900px){.heat-wrap{grid-template-columns:1fr}}
+@media screen and (max-width:900px){.heat-wrap{grid-template-columns:1fr}}
 #heatMap{height:600px}
 #statsHeat{height:430px}
 #printHead{display:none}
+#printInfo{display:none}
+.pinfo{border:1.5px solid #0f5132;border-radius:8px;margin:0 0 12px;overflow:hidden;break-inside:avoid}
+.pinfo .ptitle{background:#0f5132;color:#fff;text-align:center;font-weight:800;font-size:15pt;padding:6px}
+.pinfo table{width:100%;border-collapse:collapse;font-size:10pt}
+.pinfo th{background:#eef5f1;width:17%;text-align:right;padding:5px 8px;border:1px solid #cfd6de;color:#000}
+.pinfo td{padding:5px 8px;border:1px solid #cfd6de;color:#000;font-weight:600}
+.pinfo .scope-full{color:#0f5132;font-weight:800}.pinfo .scope-f{color:#9a3412;font-weight:800}
 .print-only{display:none}
 .overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:4000;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:var(--pri)}
 .dup{font-size:11.5px;color:var(--warn);font-weight:700;display:block}
@@ -128,7 +135,7 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 nav#tabs .sh{display:none}
 nav#tabs i{font-style:normal}
 /* ======== الجوال ======== */
-@media (max-width:760px){
+@media screen and (max-width:760px){
   body{font-size:16px;padding-bottom:74px}
   input,select,textarea{font-size:16px;padding:10px}
   .btn{padding:10px 14px;font-size:15px}.btn.sm{padding:8px 12px;font-size:14px}
@@ -197,7 +204,7 @@ nav#tabs i{font-style:normal}
 }
 
 @media print{
-  @page{size:A4 portrait;margin:10mm}
+  @page{size:A4 portrait;margin:10mm 10mm 14mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font-size:9pt;color:#444}}
   body{background:#fff;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .no-print,.app-head,#filterBar,.banner,#toast,.leaflet-control-container{display:none!important}
   main{padding:0;max-width:none}
@@ -208,13 +215,28 @@ nav#tabs i{font-style:normal}
   body:not([data-print=case]) #modal{display:none!important}
   .modal-box{box-shadow:none;padding:0;max-width:none}
   #printHead{display:flex}
-  .print-only{display:block}
+  .print-only{display:none!important}
   .card,.kpi{box-shadow:none;break-inside:avoid}
   .stat-grid{grid-template-columns:1fr 1fr;gap:8px}
   .stat-card .chart{height:auto}
   .stat-card canvas{display:none!important}
   .stat-card .chart img.pimg{display:block}
-  table.t{font-size:11px}
+  table.t{font-size:9.5pt;width:100%!important}
+  .tbl-wrap{overflow:visible!important}
+  table.t th,table.t td{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.35;vertical-align:top}
+  table.t th{background:#0f5132!important;color:#fff!important;vertical-align:middle}
+  table.t thead{display:table-header-group}
+  table.t tr{break-inside:avoid;page-break-inside:avoid}
+  #listTbl{table-layout:fixed}
+  #listTbl th:nth-child(1){width:4%}#listTbl th:nth-child(2){width:9%}#listTbl th:nth-child(3){width:8%}#listTbl th:nth-child(4){width:8%}
+  #listTbl th:nth-child(5){width:10%}#listTbl th:nth-child(6){width:11%}#listTbl th:nth-child(7){width:20%}#listTbl th:nth-child(8){width:11%}
+  #listTbl th:nth-child(9){width:10%}#listTbl th:nth-child(10){width:9%}
+  #listTbl td,#listTbl th{font-size:9pt;padding:4px 3px}
+  #tab-list>.card{border:0;padding:0}
+  #tab-list .card>h2{display:none}
+  #printInfo{display:block}
+  .stat-card table.t{font-size:8.5pt}.stat-card table.t td:last-child{white-space:nowrap!important}
+  .doc-head{border-bottom:3px double #0f5132;margin-bottom:8px}
   table.t th{padding:5px 3px}table.t td{padding:4px 3px}
   .map{border:1px solid #999}
   .print-fixed{width:680px!important}
@@ -271,6 +293,7 @@ nav#tabs i{font-style:normal}
 
 <main>
   <div id="printHead" class="doc-head"></div>
+  <div id="printInfo"></div>
 
   <!-- ===== تسجيل حالة ===== -->
   <section id="tab-form" class="tab active">
@@ -456,7 +479,7 @@ nav#tabs i{font-style:normal}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 'use strict';
 /* ================= أدوات عامة ================= */
@@ -759,7 +782,12 @@ function closeModal(){$('#modal').classList.remove('open');}
 /* ================= الإحصائيات ================= */
 const PAL=['#15664d','#1d5fa8','#d08a0b','#b42318','#6d4bb0','#0e8f9a','#c0468f','#5f7d2a','#8a6248','#475569','#2e9e6a','#e0632e'];
 let CHARTS=[],HS=null,HH=null;
-if(typeof Chart!=='undefined'){Chart.defaults.font.family="'Tajawal','Segoe UI',Tahoma,sans-serif";Chart.defaults.font.size=12;}
+const valPlugin={id:'vals',afterDatasetsDraw(c){const x=c.ctx,t=c.config.type;x.save();x.font='bold 12px Tajawal, Arial';
+  c.data.datasets.forEach((d,i)=>{const m=c.getDatasetMeta(i);if(m.hidden||t==='line')return;m.data.forEach((el,j)=>{const v=d.data[j];if(!v)return;
+    if(t==='doughnut'||t==='pie'){const p=el.tooltipPosition();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(v,p.x,p.y);}
+    else if(c.options.indexAxis==='y'){x.fillStyle='#000';x.textAlign='left';x.textBaseline='middle';x.fillText(v,el.x+4,el.y);}
+    else{x.fillStyle='#000';x.textAlign='center';x.textBaseline='bottom';x.fillText(v,el.x,el.y-2);}});});x.restore();}};
+if(typeof Chart!=='undefined'){Chart.register(valPlugin);Chart.defaults.color='#000';Chart.defaults.font.weight='bold';Chart.defaults.font.family="'Tajawal','Segoe UI',Tahoma,sans-serif";Chart.defaults.font.size=12;}
 function agg(list,keyFn,extra){const m=new Map();list.forEach(x=>{const ks=[].concat(keyFn(x));ks.forEach(k0=>{const k=(k0||'').toString().trim()||'غير محدد';const o=m.get(k)||{k,n:0,e:0};o.n++;if(extra)o.e+=extra(x);m.set(k,o);});});return[...m.values()].sort((a,b)=>b.n-a.n);}
 function statCard({title,rows,chart='bar',cols=['البند','العدد'],extra=false,limit=12,wide=false,sortKeys=false}){
   const total=rows.reduce((s,r)=>s+r.n,0);const shown=sortKeys?rows:rows.slice(0,limit);
@@ -806,6 +834,7 @@ function renderStats(){
     statCard({title:'الحالات حسب الفرقة',rows:agg(cs,c=>c.squad,pc),cols:['الفرقة','عدد الحالات','المقبوض عليهم'],extra:true,chart:'bar'}),
     statCard({title:'الحالات حسب الفرد المنفذ',rows:agg(cs,c=>c.members&&c.members.length?c.members:['غير محدد'],pc),cols:['الفرد','عدد الحالات','المقبوض عليهم'],extra:true,chart:'hbar',limit:15}),
     statCard({title:'أكثر المواقع تسجيلًا للحالات',rows:agg(cs,c=>c.label||(c.lat!=null?'موقع بدون تسمية':'بدون موقع'),pc),cols:['الموقع','عدد الحالات','المقبوض عليهم'],extra:true,chart:'hbar',limit:10}),
+    statCard({title:'المضبوطات حسب الصنف (عدد مرات الضبط)',rows:agg(cs.flatMap(c=>(c.items||[]).filter(i=>i.name)),i=>i.name+(i.unit?` (${i.unit})`:'')),cols:['الصنف (الوحدة)','مرات الضبط'],chart:'hbar'}),
     statCard({title:'الإجراء المتخذ',rows:agg(cs,c=>c.action),cols:['الإجراء','عدد الحالات'],chart:'doughnut'}),
     statCard({title:'المقبوض عليهم حسب نوع الهوية',rows:agg(ps,p=>p.idType),cols:['نوع الهوية','عدد الأشخاص'],chart:'doughnut'}),
     statCard({title:'الاتجاه الشهري (هجري)',rows:monthRows,cols:['الشهر','عدد الحالات','المقبوض عليهم'],extra:true,chart:'line',sortKeys:true,wide:true}),
@@ -883,7 +912,7 @@ function renderCompare(){
   const qty=cs=>{const m=new Map();cs.forEach(c=>(c.items||[]).forEach(i=>{const k=`${i.name||'غير محدد'} (${i.unit||'—'})`;m.set(k,(m.get(k)||0)+(+i.qty||0));}));return m;};
   const qA=qty(A),qB=qty(B),qKeys=[...new Set([...qA.keys(),...qB.keys()])].sort((x,y)=>(qA.get(y)||0)+(qB.get(y)||0)-(qA.get(x)||0)-(qB.get(x)||0));
   const dims=$$('#cmpDims input:checked').map(i=>i.value);
-  CMPDATA={lblA,lblB,kp,q:qKeys.map(k=>[k,+(qA.get(k)||0).toFixed(3),+(qB.get(k)||0).toFixed(3)]),dims:{}};
+  CMPDATA={nA:A.length,nB:B.length,lblA,lblB,kp,q:qKeys.map(k=>[k,+(qA.get(k)||0).toFixed(3),+(qB.get(k)||0).toFixed(3)]),dims:{}};
   const kRow=(n,a,b)=>`<tr><td style="text-align:right"><b>${n}</b></td><td>${a}</td><td>${b}</td>${chgCell(a,b).html}</tr>`;
   let html=`<div class="card print-only"><b>نطاق المقارنة:</b> ${esc(filterText(true))}</div>
    <div class="card"><h3>المؤشرات الرئيسية</h3><div class="row" style="margin-bottom:8px"><span class="badge">أ: ${lblA}</span><span class="badge" style="background:#e8f0fb;color:#1d5fa8">ب: ${lblB}</span></div>
@@ -909,25 +938,37 @@ function renderCompare(){
     CMPCH.push(new Chart($('#cmpTrend'),{type:'line',data:{labels:Array.from({length:n},(_,i)=>i+1),datasets:[{label:'الفترة (أ)',data:serie(A,a1),borderColor:'#15664d',backgroundColor:'rgba(21,102,77,.12)',fill:true,tension:.3,pointRadius:2},{label:'الفترة (ب)',data:serie(B,b1),borderColor:'#1d5fa8',borderDash:[5,4],tension:.3,pointRadius:2}]},
       options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',rtl:true},tooltip:{rtl:true}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}));}
 }
-function exportCompareExcel(){
-  if(!CMPDATA)return toast('حدّد الفترتين أولًا',true);if(typeof XLSX==='undefined')return toast('مكتبة Excel غير متاحة (تحتاج إنترنت)',true);
-  const pc=(a,b)=>b?+(((a-b)/b)*100).toFixed(1)+'%':(a?'جديد':'—');
-  const sh=(title,rows)=>[[title],['الفترة (أ)',CMPDATA.lblA],['الفترة (ب)',CMPDATA.lblB],[filterText(true)],[],['البند','الفترة (أ)','الفترة (ب)','الفرق','نسبة التغير'],...rows.map(r=>[r[0],r[1],r[2],+(r[1]-r[2]).toFixed(3),pc(r[1],r[2])])];
-  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
-  const add=(name,aoa)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:36},{wch:14},{wch:14},{wch:10},{wch:12}];XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));};
-  add('المؤشرات الرئيسية',sh('المقارنة بين فترتين — المؤشرات الرئيسية',CMPDATA.kp));
-  Object.entries(CMPDATA.dims).forEach(([n,rows])=>add(n,sh('المقارنة حسب '+n,rows)));
-  add('المضبوطات',sh('مقارنة كميات المضبوطات',CMPDATA.q));
-  const t=todayH();XLSX.writeFile(wb,`مقارنة_فترتين_${t.y}-${pad(t.m)}-${pad(t.d)}.xlsx`);toast('✔ تم تصدير المقارنة');
-}
-
 /* ================= الطباعة ================= */
+const PTITLES={stats:'التقرير الإحصائي للحالات الأمنية',heat:'الخريطة الحرارية لمواقع الحالات',list:'سجل الحالات الأمنية',compare:'تقرير المقارنة بين فترتين',excel:'تقرير الحالات الأمنية (ملف Excel)'};
+function fillPrintHead(kind){$('#printHead').innerHTML=orgBlock(PTITLES[kind]);$('#printInfo').innerHTML=reportInfo(kind);}
+function reportRows(kind){
+  const F=getF(),t=todayH(),now=new Date();
+  const others=[['type','نوع الحالة'],['squad','الفرقة'],['member','الفرد المنفذ'],['nat','الجنسية'],['label','الموقع'],['action','الإجراء المتخذ'],['gender','الجنس'],['idType','نوع الهوية'],['q','بحث نصي']]
+    .filter(([k])=>F[k]).map(([k,n])=>`${n}: <b>${esc(F[k])}</b>`);
+  const hasDate=!!(F.from||F.to);const rows=[];
+  rows.push(['نوع التقرير',PTITLES[kind]]);
+  if(kind==='compare'){
+    const full=!others.length;
+    rows.push(['نطاق البيانات',full?'<span class="scope-full">مقارنة شاملة</span> — جميع الحالات في الفترتين دون فلاتر إضافية':'<span class="scope-f">مقارنة مفلترة</span> — طُبّقت الفلاتر الموضحة على الفترتين']);
+    if(CMPDATA){rows.push(['الفترة (أ) — الحالية',`${CMPDATA.lblA} — عدد الحالات: <b>${CMPDATA.nA}</b>`]);rows.push(['الفترة (ب) — المقارَن بها',`${CMPDATA.lblB} — عدد الحالات: <b>${CMPDATA.nB}</b>`]);}
+  }else{
+    const full=!hasDate&&!others.length;
+    rows.push(['نطاق البيانات',full?'<span class="scope-full">بيانات شاملة كاملة</span> — جميع الحالات المسجلة دون أي فلتر':'<span class="scope-f">بيانات مفلترة</span> — حسب الفترة والمعايير الموضحة أدناه']);
+    const all=CASES.map(c=>c.dateG).filter(Boolean).sort();
+    rows.push(['الفترة الزمنية',hasDate?`من <b>${F.from?isoToH(F.from)+' هـ':'أول سجل'}</b>${F.from?` (${F.from} م)`:''} إلى <b>${F.to?isoToH(F.to)+' هـ':'تاريخه'}</b>${F.to?` (${F.to} م)`:''}`
+      :`جميع الفترات${all.length?` — من ${isoToH(all[0])} هـ إلى ${isoToH(all[all.length-1])} هـ`:''}`]);
+    const cs=filtered();rows.push(['عدد السجلات',`<b>${cs.length}</b> حالة — <b>${cs.reduce((n,c)=>n+personsOf(c,F).length,0)}</b> مقبوض عليه${kind==='list'&&cs.length>1000?' (طُبع أول 1000 حالة)':''}`]);
+  }
+  rows.push(['الفلاتر المطبقة',others.length?others.join(' &nbsp;•&nbsp; '):'لا يوجد']);
+  rows.push(['تاريخ ووقت الطباعة',`${hStr(t.y,t.m,t.d)} هـ — ${now.toLocaleDateString('en-CA')} م — الساعة ${pad(now.getHours())}:${pad(now.getMinutes())}`]);
+  return rows;
+}
+function reportInfo(kind){return`<div class="pinfo"><table>${reportRows(kind).map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table></div>`;}
 function setPage(o){let s=$('#pageStyle');if(!s){s=document.createElement('style');s.id='pageStyle';document.head.appendChild(s);}s.textContent=`@media print{@page{size:A4 ${o};margin:10mm}}`;}
 function chartsToImg(){CHARTS.forEach(ch=>{try{const img=ch.canvas.parentNode.querySelector('img.pimg');if(img)img.src=ch.toBase64Image('image/png',1);}catch{}});}
 async function printView(kind){
   document.body.dataset.print=kind;setPage(kind==='list'?'landscape':'portrait');
-  const titles={stats:'التقرير الإحصائي للحالات الأمنية',heat:'الخريطة الحرارية لمواقع الحالات',list:'سجل الحالات الأمنية',compare:'تقرير المقارنة بين فترتين'};
-  $('#printHead').innerHTML=orgBlock(titles[kind]);chartsToImg();cmpChartsToImg();
+  fillPrintHead(kind);chartsToImg();cmpChartsToImg();
   const H=kind==='stats'?HS:kind==='heat'?HH:null;
   if(H){const ov=document.createElement('div');ov.className='overlay';ov.textContent='⏳ جارٍ تجهيز التقرير للطباعة...';document.body.appendChild(ov);
     H.map.getContainer().classList.add('print-fixed');H.map.getContainer().style.height='520px';
@@ -935,31 +976,144 @@ async function printView(kind){
     await sleep(1800);ov.remove();}
   window.print();
 }
-window.addEventListener('beforeprint',()=>{chartsToImg();cmpChartsToImg();});
+window.addEventListener('beforeprint',()=>{if(!document.body.dataset.print&&PTITLES[curTab])fillPrintHead(curTab);chartsToImg();cmpChartsToImg();});
 window.addEventListener('afterprint',()=>{delete document.body.dataset.print;[HS,HH].forEach(H=>{if(H){const el=H.map.getContainer();el.classList.remove('print-fixed');el.style.height='';H.map.invalidateSize();}});});
 
-/* ================= Excel ================= */
-function exportExcel(){
+/* ================= Excel (منسق) ================= */
+const XC={dark:'FF0B3D2E',pri:'FF0F5132',alt:'FFF1F7F4',line:'FF8FB09F',white:'FFFFFFFF',tot:'FFD5EBDF',sec:'FFA8842A'};
+const xB={style:'thin',color:{argb:XC.line}},xBorder={top:xB,left:xB,bottom:xB,right:xB};
+const xFont=(o={})=>({name:'Arial',size:11,bold:true,color:{argb:'FF000000'},...o});
+const xFill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+const xCenter={horizontal:'center',vertical:'middle',wrapText:true};
+const plain=h=>String(h??'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+function xSheet(wb,name){return wb.addWorksheet(name.slice(0,31),{views:[{rightToLeft:true,showGridLines:false}],
+  pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});}
+function xTitle(ws,row,ncol,text,sub){
+  ws.mergeCells(row,1,row,ncol);const c=ws.getCell(row,1);c.value=text;c.font=xFont({size:16,color:{argb:XC.white}});c.fill=xFill(XC.dark);c.alignment=xCenter;ws.getRow(row).height=34;
+  if(sub){ws.mergeCells(row+1,1,row+1,ncol);const s=ws.getCell(row+1,1);s.value=sub;s.font=xFont({size:11,color:{argb:'FF6B3A00'}});s.fill=xFill('FFFFF4E0');s.alignment=xCenter;
+    ws.getRow(row+1).height=Math.max(24,Math.ceil(sub.length/Math.max(40,ncol*14))*18);return row+3;}
+  return row+2;}
+function xSection(ws,row,ncol,text){ws.mergeCells(row,1,row,ncol);const c=ws.getCell(row,1);c.value=text;c.font=xFont({size:13,color:{argb:XC.white}});c.fill=xFill(XC.sec);c.alignment=xCenter;ws.getRow(row).height=24;return row+1;}
+function xTable(ws,row,headers,rows,{widths,total}={}){
+  const hr=ws.getRow(row);hr.height=28;
+  headers.forEach((h,i)=>{const c=hr.getCell(i+1);c.value=h;c.font=xFont({size:12,color:{argb:XC.white}});c.fill=xFill(XC.pri);c.alignment=xCenter;c.border=xBorder;});
+  rows.forEach((r,ri)=>{const rr=ws.getRow(row+1+ri);r.forEach((v,i)=>{const c=rr.getCell(i+1);c.value=v??'';c.font=xFont();c.alignment=xCenter;c.border=xBorder;if(ri%2)c.fill=xFill(XC.alt);});});
+  let end=row+rows.length;
+  if(total){const tr=ws.getRow(end+1);headers.forEach((_,i)=>{const c=tr.getCell(i+1);c.value=total[i]??'';c.font=xFont({size:12,color:{argb:XC.dark}});c.fill=xFill(XC.tot);c.alignment=xCenter;c.border=xBorder;});end++;}
+  if(widths)widths.forEach((w,i)=>{const col=ws.getColumn(i+1);col.width=Math.max(col.width||0,w);});
+  if(widths)fitHeights(ws,row+1,end,widths);
+  return end+2;}
+function fitHeights(ws,from,to,widths){for(let i=from;i<=to;i++){const row=ws.getRow(i);let lines=1;
+  row.eachCell((c,col)=>{const w=widths[col-1]||10;const l=String(c.value??'').split('\n').reduce((s,x)=>s+Math.max(1,Math.ceil(x.length*1.15/w)),0);lines=Math.max(lines,l);});
+  row.height=Math.min(400,Math.max(22,lines*16+4));}}
+function dataSheet(wb,name,title,sub,headers,rows,widths){
+  const ws=xSheet(wb,name);const r0=xTitle(ws,1,headers.length,title,sub);
+  xTable(ws,r0,headers,rows.length?rows:[headers.map((_,i)=>i?'':'لا توجد بيانات')],{widths});
+  ws.views=[{rightToLeft:true,showGridLines:false,state:'frozen',ySplit:r0}];
+  ws.autoFilter={from:{row:r0,column:1},to:{row:r0,column:headers.length}};
+  ws.pageSetup.printTitlesRow=`${r0}:${r0}`;return ws;}
+const pctOf=(n,t)=>t?+(n/t*100).toFixed(1)+'%':'0%';
+function aggRows(rows,withE){const t=rows.reduce((s,r)=>s+r.n,0);return{rows:rows.map((r,i)=>[i+1,r.k,r.n,withE?r.e:'—',pctOf(r.n,t)]),total:['','الإجمالي',t,withE?rows.reduce((s,r)=>s+r.e,0):'—','100%']};}
+
+/* رسم بياني كصورة (للإكسل) */
+async function chartImg(sp,w=900,h=470){
+  if(typeof Chart==='undefined')return null;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.style.cssText=`position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px`;document.body.appendChild(cv);
+  const round=sp.type==='doughnut'||sp.type==='pie';
+  const tick={font:{size:14,weight:'bold'},color:'#000'};
+  const ch=new Chart(cv,{type:sp.type,data:{labels:sp.labels,datasets:sp.datasets},plugins:[{id:'bg',beforeDraw:c=>{const x=c.ctx;x.save();x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.restore();}}],
+    options:{animation:false,responsive:false,devicePixelRatio:1.5,indexAxis:sp.hor?'y':'x',layout:{padding:{top:6,right:30,left:10,bottom:6}},
+      plugins:{title:{display:true,text:sp.title,font:{size:20,weight:'bold'},color:'#0b3d2e',padding:{bottom:14}},legend:{display:round||sp.datasets.length>1,position:round?'right':'bottom',labels:{font:{size:14,weight:'bold'},color:'#000'}}},
+      scales:round?{}:{x:{beginAtZero:true,ticks:{...tick,precision:0}},y:{beginAtZero:true,ticks:{...tick,precision:0}}}}});
+  const url=ch.toBase64Image('image/png',1);ch.destroy();cv.remove();return url;}
+const barSpec=(title,rows,o={})=>({title,type:o.type||'bar',hor:o.hor,labels:rows.map(r=>r.k),
+  datasets:[{label:o.label||'العدد',data:rows.map(r=>r.n),backgroundColor:(o.type==='doughnut'||o.type==='pie'||o.multi)?rows.map((_,i)=>PAL[i%PAL.length]):PAL[o.ci||0],borderColor:o.type==='line'?PAL[o.ci||0]:'#fff',borderWidth:o.type==='line'?3:1,borderRadius:4,tension:.3,fill:false,maxBarThickness:46}]});
+async function chartsSheet(wb,title,sub,specs){
+  const ws=xSheet(wb,'الرسوم البيانية');for(let c=1;c<=15;c++)ws.getColumn(c).width=12;
+  const r=xTitle(ws,1,15,title,sub);let i=0;
+  for(const sp of specs){if(!sp.labels.length)continue;const url=await chartImg(sp);if(!url)continue;
+    const id=wb.addImage({base64:url,extension:'png'});ws.addImage(id,{tl:{col:(i%2)*8,row:r-1+Math.floor(i/2)*18},ext:{width:610,height:318}});i++;}
+  if(!i)ws.getCell(r,1).value='لا توجد بيانات كافية للرسوم';return ws;}
+async function xSave(wb,name){const buf=await wb.xlsx.writeBuffer();download(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);}
+function csvFallback(cs){const rows=[['م','رقم الحالة','التاريخ الهجري','التاريخ الميلادي','نوع الحالة','الفرقة','المقبوض عليهم','المضبوطات','الموقع','الإجراء'],...cs.map(c=>[c.serial,c.caseNo,c.dateH,c.dateG,c.caseType,c.squad,(c.persons||[]).map(p=>p.name).join(' / '),itemsTxt(c),c.label,c.action])];
+  download('﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'),'الحالات.csv','text/csv');toast('تم التصدير بصيغة CSV (مكتبة Excel غير متاحة — تحتاج إنترنت)');}
+const memOf=c=>c.members&&c.members.length?c.members:['غير محدد'];
+const fstamp=()=>{const t=todayH();return`${t.y}-${pad(t.m)}-${pad(t.d)}`;};
+
+async function exportExcel(){
   const cs=filtered(),F=getF();if(!cs.length)return toast('لا توجد بيانات للتصدير',true);
-  const casesRows=cs.map(c=>({'م':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'التاريخ الميلادي':c.dateG,'اليوم':wdOf(c.dateG),'الوقت':c.time||'','نوع الحالة':c.caseType,'الفرقة':c.squad,'الأفراد المنفذون':(c.members||[]).join('، '),
-    'عدد المقبوض عليهم':(c.persons||[]).length,'أسماء المقبوض عليهم':(c.persons||[]).map(p=>p.name).join(' / '),'المضبوطات':itemsTxt(c),'تفاصيل الحالة':c.details,
-    'الإحداثي':c.lat!=null?`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`:'','التسمية':c.label,'الإجراء المتخذ':c.action,'الملاحظات':c.notes}));
-  const pRows=[];cs.forEach(c=>personsOf(c,F).forEach((p,i)=>pRows.push({'م الحالة':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'التاريخ الميلادي':c.dateG,'م':i+1,'الاسم':p.name,'الجنسية':p.nat,'نوع الهوية':p.idType,'رقم الهوية':String(p.idNo||''),'الجنس':p.gender,'نوع الحالة':c.caseType,'الفرقة':c.squad,'الموقع':c.label,'الإجراء المتخذ':c.action})));
-  const iRows=[];cs.forEach(c=>(c.items||[]).forEach(it=>iRows.push({'م الحالة':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'الصنف':it.name,'الكمية':it.qty,'الوحدة':it.unit,'نوع الحالة':c.caseType,'الفرقة':c.squad,'الموقع':c.label})));
-  const ps=cs.flatMap(c=>personsOf(c,F));const sum=[['التقرير الإحصائي — '+(ORG.org||'')],[filterText()],[],['عدد الحالات',cs.length],['عدد المقبوض عليهم',ps.length],[]];
-  const block=(t,rows)=>{sum.push([t,'العدد','النسبة']);const tot=rows.reduce((s,r)=>s+r.n,0);rows.forEach(r=>sum.push([r.k,r.n,tot?+(r.n/tot*100).toFixed(1)+'%':'']));sum.push(['الإجمالي',tot],[]);};
-  block('نوع الحالة',agg(cs,c=>c.caseType));block('الجنسية',agg(ps,p=>p.nat));block('الفرقة',agg(cs,c=>c.squad));block('الموقع',agg(cs,c=>c.label));block('الفرد المنفذ',agg(cs,c=>c.members&&c.members.length?c.members:['غير محدد']));
-  block('الإجراء المتخذ',agg(cs,c=>c.action));block('نوع الهوية',agg(ps,p=>p.idType));block('الجنس',agg(ps,p=>p.gender));
-  block('الشهر الهجري',agg(cs,c=>c.dateH.slice(0,7)).sort((a,b)=>a.k.localeCompare(b.k)));
-  if(typeof XLSX==='undefined'){const rows=[Object.keys(casesRows[0]),...casesRows.map(Object.values)];
-    download('﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'),'الحالات.csv','text/csv');return toast('تم التصدير بصيغة CSV (مكتبة Excel غير متاحة)');}
-  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
-  const add=(name,ws,w)=>{ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name);};
-  add('الملخص',XLSX.utils.aoa_to_sheet(sum),[40,12,10]);
-  add('الحالات',XLSX.utils.json_to_sheet(casesRows),[6,14,12,12,10,8,22,16,28,10,40,30,60,22,26,26,30]);
-  add('المقبوض عليهم',XLSX.utils.json_to_sheet(pRows.length?pRows:[{'ملاحظة':'لا يوجد'}]),[8,14,12,12,5,30,14,20,14,8,22,16,24,26]);
-  add('المضبوطات',XLSX.utils.json_to_sheet(iRows.length?iRows:[{'ملاحظة':'لا يوجد'}]),[8,14,12,24,10,10,22,16,24]);
-  const t=todayH();XLSX.writeFile(wb,`تقرير_الحالات_${t.y}-${pad(t.m)}-${pad(t.d)}.xlsx`);toast('✔ تم تصدير ملف Excel');
+  if(typeof ExcelJS==='undefined')return csvFallback(cs);
+  toast('⏳ جارٍ إعداد ملف Excel المنسّق...');
+  const wb=new ExcelJS.Workbook();wb.creator=ORG.org||'قاعدة بيانات الحالات الأمنية';wb.created=new Date();
+  const scope=plain(reportRows('excel').find(r=>r[0]==='نطاق البيانات')[1]);const sub=`${scope}  |  ${plain(filterText())}`;
+  const head=(ORG.org?ORG.org+' — ':'')+'تقرير الحالات الأمنية';
+  const ps=cs.flatMap(c=>personsOf(c,F).map(p=>({...p,c}))),pc=c=>personsOf(c,F).length;
+  // 1) معلومات التقرير والمؤشرات
+  let ws=xSheet(wb,'معلومات التقرير');let r=xTitle(ws,1,2,head,ORG.sub||'');
+  r=xTable(ws,r,['البيان','القيمة'],reportRows('excel').map(([a,b])=>[a,plain(b)]),{widths:[30,95]});
+  r=xSection(ws,r,2,'المؤشرات الرئيسية');
+  xTable(ws,r,['المؤشر','القيمة'],[['عدد الحالات',cs.length],['عدد المقبوض عليهم',ps.length],['ذكور',ps.filter(p=>p.gender==='ذكر').length],['إناث',ps.filter(p=>p.gender==='أنثى').length],
+    ['عدد الجنسيات',new Set(ps.map(p=>p.nat).filter(Boolean)).size],['عدد المواقع',new Set(cs.map(c=>c.label).filter(Boolean)).size],['عدد الفرق',new Set(cs.map(c=>c.squad).filter(Boolean)).size],
+    ['متوسط المقبوض عليهم لكل حالة',cs.length?+(ps.length/cs.length).toFixed(2):0]],{widths:[30,95]});
+  // 2) الحالات
+  dataSheet(wb,'الحالات','سجل الحالات',sub,['م','رقم الحالة','التاريخ الهجري','التاريخ الميلادي','اليوم','الوقت','نوع الحالة','الفرقة','الأفراد المنفذون','عدد المقبوض عليهم','أسماء المقبوض عليهم','المضبوطات','تفاصيل الحالة','الإحداثي','التسمية','الإجراء المتخذ','الملاحظات'],
+    cs.map(c=>[c.serial,c.caseNo,c.dateH,c.dateG,wdOf(c.dateG),c.time||'',c.caseType,c.squad,(c.members||[]).join('\n'),(c.persons||[]).length,(c.persons||[]).map(p=>p.name).join('\n'),(c.items||[]).map(i=>`${i.name||''} ${i.qty??''} ${i.unit||''}`.trim()).join('\n'),
+      c.details,c.lat!=null?`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`:'',c.label,c.action,c.notes]),
+    [6,13,13,13,10,8,20,16,22,10,30,24,50,22,20,24,30]);
+  // 3) المقبوض عليهم
+  const pRows=[];cs.forEach(c=>personsOf(c,F).forEach(p=>pRows.push([pRows.length+1,c.serial,c.caseNo,c.dateH,p.name,p.nat,p.idType,String(p.idNo||''),p.gender,c.caseType,c.squad,c.label,c.action])));
+  dataSheet(wb,'المقبوض عليهم','بيانات المقبوض عليهم',sub,['م','م الحالة','رقم الحالة','التاريخ الهجري','الاسم','الجنسية','نوع الهوية','رقم الهوية','الجنس','نوع الحالة','الفرقة','الموقع','الإجراء المتخذ'],pRows,[6,9,13,13,32,15,20,15,8,20,16,20,24]);
+  // 4) المضبوطات
+  const iRows=[];cs.forEach(c=>(c.items||[]).forEach(it=>iRows.push([iRows.length+1,c.serial,c.caseNo,c.dateH,it.name,it.qty,it.unit,c.caseType,c.squad,c.label])));
+  dataSheet(wb,'المضبوطات','المضبوطات',sub,['م','م الحالة','رقم الحالة','التاريخ الهجري','الصنف','الكمية','الوحدة','نوع الحالة','الفرقة','الموقع'],iRows,[6,9,13,13,24,10,12,20,16,22]);
+  // 5) الملخص الإحصائي
+  const monthRows=agg(cs,c=>c.dateH.slice(0,7),pc).sort((a,b)=>a.k.localeCompare(b.k)).map(x=>({...x,k:`${HM[+x.k.slice(5,7)-1]} ${x.k.slice(0,4)}`}));
+  const itm=new Map();cs.forEach(c=>(c.items||[]).forEach(i=>{const key=(i.name||'غير محدد')+'|'+(i.unit||'');const o=itm.get(key)||{name:i.name||'غير محدد',unit:i.unit||'',q:0,n:0};o.q+=+i.qty||0;o.n++;itm.set(key,o);}));
+  const itmRows=[...itm.values()].sort((a,b)=>b.n-a.n);
+  const blocks=[['حسب نوع الحالة',agg(cs,c=>c.caseType,pc),1],['حسب الجنسية (عدد الأشخاص)',agg(ps,p=>p.nat),0],['حسب الفرقة',agg(cs,c=>c.squad,pc),1],['حسب الفرد المنفذ',agg(cs,memOf,pc),1],
+    ['حسب الموقع',agg(cs,c=>c.label,pc),1],['حسب الشهر الهجري',monthRows,1],['حسب الإجراء المتخذ',agg(cs,c=>c.action,pc),1],['حسب نوع الهوية (عدد الأشخاص)',agg(ps,p=>p.idType),0],
+    ['حسب الجنس (عدد الأشخاص)',agg(ps,p=>p.gender),0],['حسب يوم الأسبوع',WD.map(d=>({k:d,n:cs.filter(c=>wdOf(c.dateG)===d).length,e:0})),0],['حسب فترة اليوم',agg(cs,c=>periodOf(c.time)).sort((a,b)=>a.k.localeCompare(b.k)),0]];
+  ws=xSheet(wb,'الملخص الإحصائي');r=xTitle(ws,1,5,'الملخص الإحصائي',sub);
+  for(const [t,rows,e] of blocks){r=xSection(ws,r,5,t);const a=aggRows(rows,e);r=xTable(ws,r,['م','البند','العدد','المقبوض عليهم','النسبة'],a.rows,{widths:[6,40,14,16,12],total:a.total});}
+  r=xSection(ws,r,5,'إجمالي المضبوطات حسب الصنف والوحدة');
+  xTable(ws,r,['م','الصنف','إجمالي الكمية','الوحدة','مرات الضبط'],itmRows.map((x,i)=>[i+1,x.name,+x.q.toFixed(3),x.unit,x.n]),{widths:[6,40,14,16,12]});
+  // 6) الرسوم البيانية
+  await chartsSheet(wb,'الرسوم البيانية — '+head,sub,[
+    barSpec('الحالات حسب نوع الحالة',agg(cs,c=>c.caseType).slice(0,12),{hor:true,ci:0,label:'عدد الحالات'}),
+    barSpec('المقبوض عليهم حسب الجنسية',agg(ps,p=>p.nat).slice(0,12),{hor:true,ci:1,label:'عدد الأشخاص'}),
+    {title:'الاتجاه الشهري (هجري)',type:'bar',labels:monthRows.map(x=>x.k),datasets:[{label:'عدد الحالات',data:monthRows.map(x=>x.n),backgroundColor:PAL[0],borderRadius:4,maxBarThickness:40},{label:'المقبوض عليهم',data:monthRows.map(x=>x.e),backgroundColor:PAL[2],borderRadius:4,maxBarThickness:40}]},
+    barSpec('الحالات حسب الفرقة',agg(cs,c=>c.squad),{ci:4,label:'عدد الحالات'}),
+    barSpec('أكثر المواقع تسجيلًا للحالات',agg(cs,c=>c.label||'بدون تسمية').slice(0,10),{hor:true,ci:5,label:'عدد الحالات'}),
+    barSpec('المضبوطات حسب الصنف (مرات الضبط)',itmRows.map(x=>({k:x.name+(x.unit?` (${x.unit})`:''),n:x.n})).slice(0,12),{hor:true,ci:3,label:'مرات الضبط'}),
+    barSpec('الحالات حسب الفرد المنفذ',agg(cs,memOf).slice(0,12),{hor:true,ci:6,label:'عدد الحالات'}),
+    barSpec('الإجراء المتخذ',agg(cs,c=>c.action),{type:'doughnut'}),
+    barSpec('المقبوض عليهم حسب نوع الهوية',agg(ps,p=>p.idType),{type:'doughnut'}),
+    barSpec('المقبوض عليهم حسب الجنس',agg(ps,p=>p.gender),{type:'pie'}),
+    barSpec('الحالات حسب يوم الأسبوع',WD.map(d=>({k:d,n:cs.filter(c=>wdOf(c.dateG)===d).length})),{ci:7,label:'عدد الحالات'}),
+    barSpec('الحالات حسب فترة اليوم',agg(cs,c=>periodOf(c.time)).sort((a,b)=>a.k.localeCompare(b.k)),{ci:8,label:'عدد الحالات'})]);
+  await xSave(wb,`تقرير_الحالات_${fstamp()}.xlsx`);toast('✔ تم تصدير ملف Excel المنسّق');
+}
+
+async function exportCompareExcel(){
+  if(!CMPDATA)return toast('حدّد الفترتين أولًا',true);if(typeof ExcelJS==='undefined')return toast('مكتبة Excel غير متاحة (تحتاج إنترنت)',true);
+  toast('⏳ جارٍ إعداد ملف المقارنة...');
+  const wb=new ExcelJS.Workbook();wb.creator=ORG.org||'قاعدة بيانات الحالات الأمنية';
+  const head=(ORG.org?ORG.org+' — ':'')+'تقرير المقارنة بين فترتين',sub=`(أ) ${CMPDATA.lblA}   ↔   (ب) ${CMPDATA.lblB}  |  ${plain(filterText(true))}`;
+  const pc=(a,b)=>b?+(((a-b)/b)*100).toFixed(1)+'%':(a?'جديد':'—');
+  const rowsOf=rows=>rows.map(x=>[x[0],x[1],x[2],+(x[1]-x[2]).toFixed(3),pc(x[1],x[2])]);
+  const colorChg=(ws,from,n)=>{for(let i=0;i<n;i++){const row=ws.getRow(from+i),d=row.getCell(4).value;if(typeof d!=='number'||!d)continue;const col=d>0?'FFB42318':'FF157A55';[4,5].forEach(k=>row.getCell(k).font=xFont({color:{argb:col}}));row.getCell(4).value=(d>0?'▲ +':'▼ ')+d;}};
+  let ws=xSheet(wb,'معلومات التقرير');let r=xTitle(ws,1,2,head,ORG.sub||'');
+  xTable(ws,r,['البيان','القيمة'],reportRows('compare').map(([a,b])=>[a,plain(b)]),{widths:[30,95]});
+  ws=xSheet(wb,'المؤشرات الرئيسية');r=xTitle(ws,1,5,'المؤشرات الرئيسية',sub);
+  const hdr=n=>[n,'الفترة (أ)','الفترة (ب)','الفرق','نسبة التغير'],W=[38,16,16,14,14];
+  xTable(ws,r,hdr('المؤشر'),rowsOf(CMPDATA.kp),{widths:W});colorChg(ws,r+1,CMPDATA.kp.length);
+  ws=xSheet(wb,'المقارنة حسب المحاور');r=xTitle(ws,1,5,'المقارنة حسب المحاور',sub);
+  for(const [n,rows] of Object.entries(CMPDATA.dims)){r=xSection(ws,r,5,'حسب '+n);const st=r;
+    r=xTable(ws,r,hdr(n),rowsOf(rows),{widths:W,total:['الإجمالي',rows.reduce((s,x)=>s+x[1],0),rows.reduce((s,x)=>s+x[2],0)]});colorChg(ws,st+1,rows.length);}
+  r=xSection(ws,r,5,'كميات المضبوطات');const st=r;xTable(ws,r,hdr('الصنف (الوحدة)'),rowsOf(CMPDATA.q),{widths:W});colorChg(ws,st+1,CMPDATA.q.length);
+  const dual=(title,rows)=>({title,type:'bar',labels:rows.slice(0,12).map(x=>x[0]),datasets:[{label:'الفترة (أ)',data:rows.slice(0,12).map(x=>x[1]),backgroundColor:'#15664d',borderRadius:4,maxBarThickness:34},{label:'الفترة (ب)',data:rows.slice(0,12).map(x=>x[2]),backgroundColor:'#1d5fa8',borderRadius:4,maxBarThickness:34}]});
+  await chartsSheet(wb,'الرسوم البيانية — '+head,sub,[dual('المؤشرات الرئيسية',CMPDATA.kp.slice(0,6)),...Object.entries(CMPDATA.dims).map(([n,rows])=>dual('المقارنة حسب '+n,rows)),dual('كميات المضبوطات',CMPDATA.q)]);
+  await xSave(wb,`مقارنة_فترتين_${fstamp()}.xlsx`);toast('✔ تم تصدير المقارنة');
 }
 
 /* ================= الإعدادات ================= */
