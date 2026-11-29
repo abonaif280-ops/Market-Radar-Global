@@ -117,6 +117,20 @@ try:
     assert "تم الاستيراد" in out, out
     wait_for(lambda: get("/") == "rows=5 uploads=['sig1.png']", "restart on imported data")
     assert list((folder / "backups").glob("*.zip")), "no automatic backup"
+    # تصدير نسخة نقل والبرنامج يعمل (القاعدة مفتوحة)، ثم استيرادها كأنها من جهاز آخر
+    tok = re.search(r'name="t" value="([^"]+)"', get("/__export")).group(1)
+    out = post("/__export", {"t": tok, "password": PW})
+    assert "تم التصدير" in out, out
+    exported = next((folder / "transfer").glob("reports_transfer_*.srbk")).read_bytes()
+    name = re.search(r"/__export/file\?n=([^\"]+)", out).group(1)
+    with urllib.request.urlopen(BASE + "/__export/file?n=" + name, timeout=30) as r:
+        assert r.read() == exported, "download differs"
+    post("/add", {})
+    assert get("/").startswith("rows=6"), get("/")
+    tok = re.search(r'name="t" value="([^"]+)"', get("/__import")).group(1)
+    out = post("/__import", {"t": tok, "password": PW, "ok": "1"}, exported)
+    assert "تم الاستيراد" in out, out
+    wait_for(lambda: get("/") == "rows=5 uploads=['sig1.png']", "restart on exported data")
     print("WINDOWS E2E OK:", get("/"))
 finally:
     subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)

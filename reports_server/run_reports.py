@@ -243,6 +243,65 @@ def import_backup(password: str, stream, later: bool = False) -> int:
         shutil.rmtree(stage, ignore_errors=True)
 
 
+EXPORT_DIR = BASE / "transfer"  # ملفات النقل المشفرة (.srbk) للنسخ على الفلاشة
+
+
+def export_backup(password: str) -> tuple[Path, int]:
+    """«نسخة نقل» مشفرة كاملة (.srbk) من بيانات هذا السيرفر: قاعدة البيانات + كل المرفقات.
+    نفس صيغة زر «حفظ نسخة احتياطية مشفرة» في التطبيق ونفس كلمة سر التطبيق، فتُستورد في
+    سيرفر العمل (import_backup.cmd) أو في الجوال. لا يُكتب أي شيء غير مشفر خارج مجلد مؤقت يُحذف فورًا."""
+    import datetime
+    import shutil
+    import sqlite3
+    from Crypto.Cipher import AES
+
+    raw = BUNDLE.read_bytes() if BUNDLE.exists() else b""
+    if raw[:4] != b"SRB1":
+        raise ValueError("ملف البرنامج bundle.enc غير موجود بجانب run_reports.py")
+    salt = raw[4:20]
+    key = derive(password, salt)
+    try:  # التحقق من كلمة السر بفك ملف البرنامج (لا تُحفظ في أي مكان)
+        gcm_decrypt(key, raw[20:32], raw[32:])
+    except ValueError as e:
+        raise WrongPassword("كلمة السر غير صحيحة") from e
+    db = PROGRAM / DB_REL
+    if not db.exists():
+        raise ValueError("لا توجد بيانات على هذا الجهاز بعد")
+    EXPORT_DIR.mkdir(exist_ok=True)
+    stage = PROGRAM / ".export_tmp"
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir()
+    target = EXPORT_DIR / f"reports_transfer_{datetime.datetime.now():%Y-%m-%d_%H%M%S}.srbk"
+    part = target.with_suffix(".part")
+    try:
+        # لقطة متسقة من القاعدة والبرنامج يعمل (واجهة النسخ في sqlite، لا نسخ الملف مباشرة)
+        snap = stage / "db"
+        src, dst = sqlite3.connect(str(db)), sqlite3.connect(str(snap))
+        try:
+            src.backup(dst)
+        finally:
+            dst.close(); src.close()
+        upl = PROGRAM / UPL_REL
+        files = sorted(f for f in upl.iterdir() if f.is_file()) if upl.exists() else []
+
+        def rec(out, name: str, data: bytes):
+            iv = secrets.token_bytes(12)
+            ct, tag = AES.new(key, AES.MODE_GCM, nonce=iv).encrypt_and_digest(data)
+            nb = name.encode("utf-8")
+            out.write(struct.pack("<I", len(nb)) + nb + iv + struct.pack("<I", len(ct) + 16) + ct + tag)
+
+        with open(part, "wb") as out:
+            out.write(b"SRBK" + salt)
+            rec(out, "db", snap.read_bytes())
+            for f in files:  # ملف ملف، حتى لا تتضخم الذاكرة مع كثرة الصور
+                rec(out, "file:" + f.name, f.read_bytes())
+        os.replace(part, target)
+        return target, 1 + len(files)
+    finally:
+        part.unlink(missing_ok=True)
+        shutil.rmtree(stage, ignore_errors=True)
+
+
 def load_program():
     if apply_pending_db():
         print("Imported backup applied.")
@@ -303,6 +362,20 @@ UPDATE_DONE = """<p><b>تم التحديث</b> ({changed} ملف معدَّل، 
 <p><a href="/__bundle">⬇ تنزيل ملف البرنامج الجديد bundle.enc</a> — لتحديث نسخة الجوال على GitHub.</p>
 <p><a href="/">فتح البرنامج</a></p>"""
 
+EXPORT_PAGE = """<p><b>تصدير نسخة نقل مشفرة</b> — كل البيانات (التقارير والحالات والأطراف والصور والتوقيعات)
+في ملف واحد (.srbk) تنقله بالفلاشة إلى جهاز العمل.</p>
+{err}<form method="post" action="/__export">
+<input type="hidden" name="t" value="{tok}">
+<input type="password" name="password" placeholder="كلمة سر التطبيق" required autofocus>
+<button type="submit">تصدير</button></form>
+<p class="m">الملف مشفر بكلمة سر التطبيق نفسها؛ لا يُفتح بدونها. البرنامج يبقى يعمل أثناء التصدير.</p>"""
+
+EXPORT_DONE = """<p><b>تم التصدير</b> ({n} عنصر، {size}).</p>
+<p><a href="/__export/file?n={q}">⬇ تنزيل الملف</a></p>
+<p class="m">الملف محفوظ أيضًا في مجلد <b>transfer</b> بجانب البرنامج:<br><span dir="ltr">{name}</span></p>
+<p class="m">في جهاز العمل: شغّل start_reports.cmd ثم import_backup.cmd واختر الملف وأدخل نفس كلمة السر.
+يستبدل بيانات جهاز العمل بهذه البيانات (وتُحفظ نسخة من بياناته القديمة تلقائيًا قبل الاستبدال).</p>"""
+
 RESTARTING = """<meta http-equiv="refresh" content="4"><p>البرنامج يعيد التشغيل… لحظات.</p>"""
 
 WAIT = """<p>البرنامج لم يُفتح بعد.</p><p class="m">افتح هذه الصفحة على جهاز السيرفر نفسه
@@ -328,6 +401,18 @@ class Gate:
         path = environ.get("PATH_INFO", "")
         if self.restarting:
             return self._page(RESTARTING, 503)(environ, start_response)
+        if path in ("/__export", "/__export/file"):
+            if not is_loopback(environ):
+                return self._page("<p>التصدير متاح من جهاز السيرفر نفسه فقط.</p>", 403)(environ, start_response)
+            from werkzeug.wrappers import Request
+
+            req = Request(environ)
+            req.max_form_memory_size = 1024 * 1024
+            if path == "/__export/file":
+                return self._export_file(req)(environ, start_response)
+            if req.method == "POST":
+                return self._export(req)(environ, start_response)
+            return self._export_form()(environ, start_response)
         if path in ("/__update", "/__bundle"):
             if not is_loopback(environ):
                 return self._page("<p>هذه الصفحة متاحة من جهاز السيرفر نفسه فقط.</p>", 403)(environ, start_response)
@@ -402,6 +487,42 @@ class Gate:
         print("Backup imported. Restarting...")
         self.restart()
         return self._page(IMPORT_DONE.format(n=n, bk=html.escape(bk.name if bk else "—")))
+
+    def _export_form(self, err: str = ""):
+        return self._page(EXPORT_PAGE.format(err=f'<p class="e">{html.escape(err)}</p>' if err else "", tok=self.token))
+
+    def _export(self, req):
+        import urllib.parse
+
+        if not hmac.compare_digest(req.form.get("t", ""), self.token):
+            return self._export_form("انتهت صلاحية الصفحة، أعد المحاولة.")
+        with self.lock:
+            try:
+                target, n = export_backup(req.form.get("password", ""))
+            except (WrongPassword, ValueError) as e:
+                return self._export_form(str(e) or "كلمة السر غير صحيحة")
+            except Exception as e:  # noqa: BLE001
+                return self._export_form(f"تعذّر التصدير: {e}")
+        size = target.stat().st_size
+        size_s = f"{size / 1024 ** 2:.1f} ميجابايت" if size >= 1024 ** 2 else f"{max(1, size // 1024)} كيلوبايت"
+        print(f"Exported: {target}")
+        return self._page(EXPORT_DONE.format(n=n, size=size_s, name=html.escape(str(target)),
+                                             q=urllib.parse.quote(target.name)))
+
+    def _export_file(self, req):
+        from werkzeug.wrappers import Response
+        from werkzeug.wsgi import wrap_file
+
+        name = req.args.get("n", "")
+        if not (name.startswith("reports_transfer_") and name.endswith(".srbk")) or "/" in name or "\\" in name:
+            return self._page("<p>ملف غير صالح.</p>", 404)
+        f = EXPORT_DIR / name
+        if not f.is_file():
+            return self._page("<p>الملف غير موجود.</p>", 404)
+        fh = open(f, "rb")
+        return Response(wrap_file(req.environ, fh), direct_passthrough=True, content_type="application/octet-stream",
+                        headers={"Content-Disposition": f"attachment; filename={name}", "Content-Length": str(f.stat().st_size),
+                                 "Cache-Control": "no-store"})
 
     def _update_form(self, err: str = ""):
         return self._page(UPDATE_PAGE.format(err=f'<p class="e">{html.escape(err)}</p>' if err else "", tok=self.token))
@@ -558,6 +679,7 @@ def main() -> int:
     else:
         print(f"  Import a backup (.srbk): run import_backup.cmd or open {url}/__import")
         print(f"  Update the program (.zip): run update_program.cmd or open {url}/__update")
+        print(f"  Export all data (.srbk) for another computer: run export_backup.cmd or open {url}/__export")
     print("  Keep this window open. To stop: close it or press Ctrl+C.")
     print("=" * 60)
     if os.environ.get("REPORTS_NO_BROWSER") != "1":

@@ -296,3 +296,66 @@ def test_extract_never_overwrites_data(env):
     (R.PROGRAM / R.DB_REL).write_bytes(b"real data")
     R.extract_program([("app.py", b"x"), ("instance/security_reports.db", b"seed")], "h")
     assert (R.PROGRAM / R.DB_REL).read_bytes() == b"real data"
+
+
+def test_export_roundtrip_to_other_server(env, monkeypatch, tmp_path_factory):
+    """سيرفر البيت: تصدير نسخة نقل مشفرة ← سيرفر العمل: استيرادها بنفس كلمة السر."""
+    monkeypatch.setattr(R, "BASE", env)
+    monkeypatch.setattr(R, "EXPORT_DIR", env / "transfer")
+    R.BUNDLE.write_bytes(make_bundle())
+    gate = R.Gate(restart=lambda: None)
+    cl = Client(gate)
+    local = {"REMOTE_ADDR": "127.0.0.1"}
+    cl.post("/__unlock", data={"t": token(cl), "password": PW}, environ_base=local)
+    for t in ("حالة البيت 1", "حالة البيت 2"):
+        cl.post("/add", data={"t": t})
+    (R.PROGRAM / R.UPL_REL / "img1.jpg").write_bytes(b"\xff\xd8home")
+    (R.PROGRAM / R.UPL_REL / "sig.png").write_bytes(b"\x89PNG")
+
+    # من جهاز آخر في الشبكة: ممنوع
+    assert cl.get("/__export", environ_base={"REMOTE_ADDR": "192.168.1.20"}).status_code == 403
+    assert cl.get("/__export/file?n=x.srbk", environ_base={"REMOTE_ADDR": "192.168.1.20"}).status_code == 403
+    page = cl.get("/__export", environ_base=local).get_data(as_text=True)
+    tok = page.split('name="t" value="')[1].split('"')[0]
+    # كلمة سر خاطئة: لا ملف
+    r = cl.post("/__export", environ_base=local, data={"t": tok, "password": "غلط"})
+    assert "غير صحيحة" in r.get_data(as_text=True)
+    assert not list((env / "transfer").glob("*")) if (env / "transfer").exists() else True
+    # الصحيحة
+    r = cl.post("/__export", environ_base=local, data={"t": tok, "password": PW})
+    body = r.get_data(as_text=True)
+    assert "تم التصدير</b> (3 عنصر" in body
+    name = body.split('/__export/file?n=')[1].split('"')[0]
+    files = list((env / "transfer").glob("*"))
+    assert [f.name for f in files] == [name] and name.endswith(".srbk")
+    assert not (R.PROGRAM / ".export_tmp").exists()
+    blob = cl.get(f"/__export/file?n={name}", environ_base=local).get_data()
+    assert blob == files[0].read_bytes() and blob[:4] == b"SRBK"
+    assert b"\xff\xd8home" not in blob and "حالة البيت".encode() not in blob  # مشفر
+    # لا يُنزَّل غير ملفات النقل
+    assert cl.get("/__export/file?n=../bundle.enc", environ_base=local).status_code == 404
+
+    # سيرفر العمل: برنامج مستقل ببيانات مختلفة
+    work = tmp_path_factory.mktemp("work")
+    os.chdir(work)
+    sys.modules.pop("app", None)
+    monkeypatch.setattr(R, "PROGRAM", work / "program")
+    monkeypatch.setattr(R, "STAMP", work / "program" / ".bundle_sha256")
+    (work / "program").mkdir()
+    R.extract_program(R.decrypt_bundle(PW, R.BUNDLE.read_bytes()), "x")
+    n = R.import_backup(PW, io.BytesIO(blob), later=True)
+    assert n == 3
+    gate2 = R.Gate(R.load_program())
+    out = Client(gate2).get("/", environ_base={"REMOTE_ADDR": "192.168.1.20"}).get_data(as_text=True)
+    assert out.startswith("rows=2 uploads=['img1.jpg', 'sig.png']")
+    with pytest.raises(R.WrongPassword):
+        R.import_backup("غلط", io.BytesIO(blob), later=True)
+
+
+def test_export_without_data(env, monkeypatch):
+    monkeypatch.setattr(R, "EXPORT_DIR", env / "transfer")
+    R.BUNDLE.write_bytes(make_bundle())
+    with pytest.raises(ValueError, match="لا توجد بيانات"):
+        R.export_backup(PW)
+    with pytest.raises(R.WrongPassword):
+        R.export_backup("غلط")
