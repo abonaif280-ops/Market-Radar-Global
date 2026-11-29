@@ -78,6 +78,16 @@ table.t td input,table.t td select{padding:6px 8px}
 #filterBar .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
 #filterBar .w2{grid-column:span 2}
 .hpick{flex-wrap:nowrap}
+.cmp-up{color:#b42318;font-weight:800}.cmp-down{color:#157a55;font-weight:800}.cmp-eq{color:#667085}
+#filterBar.cmp-mode .w2{display:none}
+.cmp-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.cmp-periods{grid-template-columns:1fr}}
+.per-box{border:2px solid var(--line);border-radius:10px;padding:12px}
+.per-box.a{border-color:#15664d;background:#f3faf6}.per-box.b{border-color:#1d5fa8;background:#f3f7fc}
+.per-box h4{margin:0 0 8px}
+.dims{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.dims label{display:flex;align-items:center;gap:5px;font-weight:700;font-size:13px}
+.dims input{width:auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:220px;overflow:auto}
 .chip{background:#f0f3f6;border:1px solid #dde3ea;border-radius:999px;padding:3px 6px 3px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .chip button{border:0;background:#e4e8ee;border-radius:50%;width:20px;height:20px;cursor:pointer;color:var(--danger);font-weight:800;line-height:1}
@@ -117,7 +127,7 @@ table.kv td{padding:7px;border:1px solid var(--line)}
   .no-print,.app-head,#filterBar,.banner,#toast,.leaflet-control-container{display:none!important}
   main{padding:0;max-width:none}
   .tab{display:none!important}
-  body:not([data-print]) .tab.active,body[data-print=stats] #tab-stats,body[data-print=heat] #tab-heat,body[data-print=list] #tab-list{display:block!important}
+  body:not([data-print]) .tab.active,body[data-print=stats] #tab-stats,body[data-print=heat] #tab-heat,body[data-print=list] #tab-list,body[data-print=compare] #tab-compare{display:block!important}
   body[data-print=case] main{display:none}
   body[data-print=case] #modal{position:static;display:block;background:none;padding:0}
   body:not([data-print=case]) #modal{display:none!important}
@@ -145,6 +155,7 @@ table.kv td{padding:7px;border:1px solid var(--line)}
     <button data-tab="form" class="active">➕ تسجيل حالة</button>
     <button data-tab="list">📋 سجل الحالات</button>
     <button data-tab="stats">📊 الإحصائيات</button>
+    <button data-tab="compare">📈 المقارنات</button>
     <button data-tab="heat">🔥 الخريطة الحرارية</button>
     <button data-tab="settings">⚙️ الإعدادات</button>
   </nav>
@@ -161,13 +172,14 @@ table.kv td{padding:7px;border:1px solid var(--line)}
       <label class="f">الفرقة<select id="fSquad"></select></label>
       <label class="f">الجنسية<select id="fNat"></select></label>
       <label class="f">الموقع (التسمية)<input id="fLabel" list="dl-labels" placeholder="جزء من اسم الموقع"></label>
+      <label class="f">الفرد المنفذ<select id="fMember"></select></label>
       <label class="f">الإجراء المتخذ<select id="fAction"></select></label>
       <label class="f">الجنس<select id="fGender"></select></label>
       <label class="f">نوع الهوية<select id="fIdType"></select></label>
       <label class="f">بحث نصي<input id="fQ" placeholder="اسم، رقم هوية، رقم حالة، تفاصيل..."></label>
     </div>
     <div class="row" style="margin-top:10px">
-      <span class="hint">فترات سريعة:</span>
+      <span class="hint" id="presetLbl">فترات سريعة:</span>
       <button class="btn sm sec" data-preset="today">اليوم</button>
       <button class="btn sm sec" data-preset="week">آخر 7 أيام</button>
       <button class="btn sm sec" data-preset="month">الشهر الهجري الحالي</button>
@@ -199,6 +211,13 @@ table.kv td{padding:7px;border:1px solid var(--line)}
         <label class="f"><span>الإجراء المتخذ</span><input id="cAction" list="dl-actions" placeholder="اختر أو اكتب"></label>
       </div>
       <p class="hint">💡 أي قيمة جديدة تكتبها في الحقول ذات القوائم تُضاف تلقائيًا للقائمة المنسدلة عند الحفظ.</p>
+    </div>
+
+    <div class="card">
+      <h3>👮 الأفراد المنفذون (القائمون بالضبط) <span class="badge" id="mCount">0</span></h3>
+      <div class="row"><input id="mInput" list="dl-members" placeholder="اختر أو اكتب اسم الفرد ثم Enter" style="flex:1;max-width:460px"><button class="btn sm" id="mAdd">+ إضافة</button></div>
+      <div class="chips" id="mChips"></div>
+      <p class="hint">يمكن إضافة أكثر من فرد للحالة الواحدة، وتُستخدم الأسماء في إحصائيات ومقارنات الأفراد.</p>
     </div>
 
     <div class="card">
@@ -273,6 +292,30 @@ table.kv td{padding:7px;border:1px solid var(--line)}
       <div id="statsHeat" class="map"></div>
       <div class="legend-heat"><span>منخفض</span><span class="bar"></span><span>مرتفع</span></div>
     </div>
+  </section>
+
+  <!-- ===== المقارنات ===== -->
+  <section id="tab-compare" class="tab">
+    <div class="card no-print">
+      <h2>📈 المقارنة بين فترتين <span class="spacer"></span>
+        <button class="btn sm blue" onclick="exportCompareExcel()">📗 تصدير Excel</button>
+        <button class="btn sm gold" onclick="printView('compare')">🖨️ طباعة / PDF</button></h2>
+      <div class="row" style="margin-bottom:10px"><span class="hint">مقارنات جاهزة:</span>
+        <button class="btn sm sec" data-cmp="mtd">الشهر الحالي (حتى تاريخه) ↔ نفس الأيام من الشهر السابق</button>
+        <button class="btn sm sec" data-cmp="pm">الشهر السابق ↔ الذي قبله</button>
+        <button class="btn sm sec" data-cmp="ym">الشهر الحالي ↔ نفس الشهر من العام الماضي</button>
+        <button class="btn sm sec" data-cmp="ytd">السنة الحالية (حتى تاريخه) ↔ نفس الفترة من العام الماضي</button>
+        <button class="btn sm sec" data-cmp="w">آخر 7 أيام ↔ الأسبوع الذي قبله</button>
+        <button class="btn sm sec" data-cmp="ram">رمضان الحالي ↔ رمضان الماضي</button>
+      </div>
+      <div class="cmp-periods">
+        <div class="per-box a"><h4 style="color:#15664d">الفترة (أ) — الحالية</h4><div class="row"><span class="hint">من</span><div id="cA1"></div></div><div class="row" style="margin-top:6px"><span class="hint">إلى</span><div id="cA2"></div></div></div>
+        <div class="per-box b"><h4 style="color:#1d5fa8">الفترة (ب) — المقارَن بها</h4><div class="row"><span class="hint">من</span><div id="cB1"></div></div><div class="row" style="margin-top:6px"><span class="hint">إلى</span><div id="cB2"></div></div></div>
+      </div>
+      <div class="dims" id="cmpDims"></div>
+      <p class="hint">الفلاتر الأخرى في الأعلى (نوع الحالة، الفرقة، الجنسية، الفرد...) تُطبّق على الفترتين معًا. ▲ بالأحمر = زيادة، ▼ بالأخضر = انخفاض.</p>
+    </div>
+    <div id="cmpOut"></div>
   </section>
 
   <!-- ===== الخريطة الحرارية ===== -->
@@ -401,9 +444,10 @@ const DEFAULT_LISTS={
   idTypes:['هوية وطنية','رخصة إقامة','زائر (تأشيرة زيارة)','جواز سفر','مخالف لنظام الإقامة والعمل','مخالف لنظام أمن الحدود','بدون إثبات هوية'],
   genders:['ذكر','أنثى'],
   units:['جرام','كيلوجرام','حبة','قرص','عدد','قطعة','لتر','ملليلتر','ريال','كيس','لفافة','كرتون'],
+  members:[],
   itemTypes:['حشيش','أمفيتامين (كبتاجون)','شبو (ميثامفيتامين)','هيروين','كوكايين','قات','مسكر','أقراص خاضعة للتنظيم','مبالغ نقدية','هواتف جوالة','سلاح ناري','ذخيرة','سلاح أبيض','مركبة','مواد مقلدة','أدوات تعاطي']
 };
-const LIST_LABELS={caseTypes:'نوع الحالة',squads:'الفرقة',actions:'الإجراء المتخذ',nationalities:'الجنسية',idTypes:'نوع الهوية',genders:'الجنس',units:'الوحدة',itemTypes:'الصنف / المضبوط'};
+const LIST_LABELS={caseTypes:'نوع الحالة',squads:'الفرقة',members:'الأفراد المنفذون',actions:'الإجراء المتخذ',nationalities:'الجنسية',idTypes:'نوع الهوية',genders:'الجنس',units:'الوحدة',itemTypes:'الصنف / المضبوط'};
 
 /* ================= قاعدة البيانات IndexedDB ================= */
 const DB={db:null,
@@ -465,6 +509,9 @@ function addPersonRow(p={}){
 }
 function checkDup(inp){const v=inp.value.trim(),sp=inp.nextElementSibling;if(!v){sp.textContent='';return;}
   const n=CASES.filter(c=>c.id!==editingId&&(c.persons||[]).some(p=>p.idNo===v));sp.textContent=n.length?`⚠ مسجل سابقًا في ${n.length} حالة (${n.slice(0,3).map(c=>c.caseNo).join('، ')})`:'';}
+let FORM_MEMBERS=[];
+function renderMChips(){$('#mChips').innerHTML=FORM_MEMBERS.map((m,i)=>`<span class="chip">${esc(m)}<button data-mi="${i}" title="إزالة">×</button></span>`).join('')||'<span class="hint">لم يُضف أي فرد</span>';$('#mCount').textContent=FORM_MEMBERS.length;}
+function addMember(){const v=$('#mInput').value.trim();if(v&&!FORM_MEMBERS.includes(v))FORM_MEMBERS.push(v);$('#mInput').value='';renderMChips();}
 function addItemRow(it={}){
   const tr=document.createElement('tr');
   tr.innerHTML=`<td class="idx"></td><td><input class="i-name" list="dl-itemTypes" placeholder="الصنف"></td><td><input class="i-qty" type="number" step="any" min="0" placeholder="0"></td>
@@ -481,6 +528,7 @@ function resetForm(keep=true){
   editingId=null;const keepSquad=$('#cSquad').value,keepDate=datePick.get();
   ['#cNo','#cTime','#cType','#cAction','#cDetails','#cNotes','#cCoord','#cLabel','#placeSearch'].forEach(s=>$(s).value='');
   if(!keep){$('#cSquad').value='';datePick.setToday();}else{$('#cSquad').value=keepSquad;if(!keepDate||keepDate.error)datePick.setToday();}
+  if(!keep)FORM_MEMBERS=[];renderMChips();
   $('#personsTbl tbody').innerHTML='';$('#itemsTbl tbody').innerHTML='';addPersonRow();addItemRow();
   if(fMarker){fMap.removeLayer(fMarker);fMarker=null;}labelAuto=false;
   $('#formTitle').textContent='تسجيل حالة جديدة';$('#saveCase').textContent='💾 حفظ الحالة';$('#cancelEdit').classList.add('hidden');refreshSerial();
@@ -489,6 +537,7 @@ function loadCase(c){
   showTab('form');editingId=c.id;
   $('#cSerial').value=c.serial;$('#cNo').value=c.caseNo;datePick.set(c.dateH);$('#cTime').value=c.time||'';$('#cType').value=c.caseType||'';$('#cSquad').value=c.squad||'';
   $('#cAction').value=c.action||'';$('#cDetails').value=c.details||'';$('#cNotes').value=c.notes||'';$('#cLabel').value=c.label||'';
+  FORM_MEMBERS=[...(c.members||[])];renderMChips();
   $('#personsTbl tbody').innerHTML='';(c.persons||[]).forEach(addPersonRow);if(!(c.persons||[]).length)addPersonRow();
   $('#itemsTbl tbody').innerHTML='';(c.items||[]).forEach(addItemRow);if(!(c.items||[]).length)addItemRow();
   if(c.lat!=null)setFormLoc(c.lat,c.lng,false,true);else{$('#cCoord').value='';if(fMarker){fMap.removeLayer(fMarker);fMarker=null;}}
@@ -497,6 +546,7 @@ function loadCase(c){
 }
 
 async function saveCase(){
+  addMember();
   const caseNo=$('#cNo').value.trim(),d=datePick.get(),caseType=$('#cType').value.trim();
   if(!caseNo)return toast('رقم الحالة الأمنية مطلوب',true);
   if(!d||d.error)return toast('تاريخ الحالة الهجري غير صحيح',true);
@@ -507,11 +557,11 @@ async function saveCase(){
   const ll=parseCoord($('#cCoord').value);
   if($('#cCoord').value.trim()&&!ll)return toast('صيغة الإحداثي غير صحيحة (مثال: 24.4672, 39.6111)',true);
   const old=editingId?CASES.find(c=>c.id===editingId):null,now=new Date().toISOString();
-  const rec={...(old||{}),caseNo,dateH:d.h,dateG:d.g,time:$('#cTime').value,caseType,squad:$('#cSquad').value.trim(),action:$('#cAction').value.trim(),
+  const rec={...(old||{}),caseNo,dateH:d.h,dateG:d.g,time:$('#cTime').value,caseType,squad:$('#cSquad').value.trim(),members:[...FORM_MEMBERS],action:$('#cAction').value.trim(),
     persons,items,details:$('#cDetails').value.trim(),notes:$('#cNotes').value.trim(),lat:ll?ll[0]:null,lng:ll?ll[1]:null,label:$('#cLabel').value.trim(),
     createdAt:old?old.createdAt:now,updatedAt:now};
   try{await saveCaseTx(rec,!old);}catch(e){return toast(e&&e.name==='ConstraintError'?'رقم الحالة مسجل مسبقًا':'تعذّر الحفظ: '+(e&&e.message),true);}
-  await ensureValues('caseTypes',[caseType]);await ensureValues('squads',[rec.squad]);await ensureValues('actions',[rec.action]);
+  await ensureValues('caseTypes',[caseType]);await ensureValues('squads',[rec.squad]);await ensureValues('members',rec.members);await ensureValues('actions',[rec.action]);
   await ensureValues('nationalities',persons.map(p=>p.nat));await ensureValues('idTypes',persons.map(p=>p.idType));
   await ensureValues('itemTypes',items.map(i=>i.name));await ensureValues('units',items.map(i=>i.unit));
   CASES=await DB.all('cases');renderDatalists();
@@ -563,27 +613,27 @@ async function placeSearch(){
 
 /* ================= الفلاتر ================= */
 let fFrom,fTo;
-const FSEL={fType:'caseTypes',fSquad:'squads',fNat:'nationalities',fAction:'actions',fGender:'genders',fIdType:'idTypes'};
+const FSEL={fType:'caseTypes',fSquad:'squads',fMember:'members',fNat:'nationalities',fAction:'actions',fGender:'genders',fIdType:'idTypes'};
 function renderFilterOptions(){
-  const used={fType:CASES.map(c=>c.caseType),fSquad:CASES.map(c=>c.squad),fAction:CASES.map(c=>c.action),fNat:CASES.flatMap(c=>(c.persons||[]).map(p=>p.nat)),fGender:[],fIdType:CASES.flatMap(c=>(c.persons||[]).map(p=>p.idType))};
+  const used={fType:CASES.map(c=>c.caseType),fSquad:CASES.map(c=>c.squad),fMember:CASES.flatMap(c=>c.members||[]),fAction:CASES.map(c=>c.action),fNat:CASES.flatMap(c=>(c.persons||[]).map(p=>p.nat)),fGender:[],fIdType:CASES.flatMap(c=>(c.persons||[]).map(p=>p.idType))};
   for(const id in FSEL){const s=document.getElementById(id),v=s.value;const vals=[...new Set([...LISTS[FSEL[id]],...used[id].filter(Boolean)])];
     s.innerHTML='<option value="">— الكل —</option>'+vals.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');s.value=v;}
 }
-function getF(){return{from:fFrom.getBound(false),to:fTo.getBound(true),type:$('#fType').value,squad:$('#fSquad').value,nat:$('#fNat').value,label:$('#fLabel').value.trim(),
+function getF(){return{from:fFrom.getBound(false),to:fTo.getBound(true),type:$('#fType').value,squad:$('#fSquad').value,member:$('#fMember').value,nat:$('#fNat').value,label:$('#fLabel').value.trim(),
   action:$('#fAction').value,gender:$('#fGender').value,idType:$('#fIdType').value,q:$('#fQ').value.trim()};}
 function personMatch(p,F){return(!F.nat||p.nat===F.nat)&&(!F.gender||p.gender===F.gender)&&(!F.idType||p.idType===F.idType);}
 function personsOf(c,F=getF()){return(c.persons||[]).filter(p=>personMatch(p,F));}
-function filtered(){const F=getF();return CASES.filter(c=>{
+function filtered(F=getF()){return CASES.filter(c=>{
   if(F.from&&c.dateG<F.from)return false;if(F.to&&c.dateG>F.to)return false;
-  if(F.type&&c.caseType!==F.type)return false;if(F.squad&&c.squad!==F.squad)return false;if(F.action&&c.action!==F.action)return false;
+  if(F.type&&c.caseType!==F.type)return false;if(F.squad&&c.squad!==F.squad)return false;if(F.member&&!(c.members||[]).includes(F.member))return false;if(F.action&&c.action!==F.action)return false;
   if(F.label&&!(c.label||'').includes(F.label))return false;
   if((F.nat||F.gender||F.idType)&&!(c.persons||[]).some(p=>personMatch(p,F)))return false;
-  if(F.q){const t=[c.caseNo,c.caseType,c.squad,c.action,c.label,c.details,c.notes,...(c.persons||[]).flatMap(p=>[p.name,p.idNo,p.nat]),...(c.items||[]).map(i=>i.name)].join(' ');if(!t.includes(F.q))return false;}
+  if(F.q){const t=[c.caseNo,c.caseType,c.squad,...(c.members||[]),c.action,c.label,c.details,c.notes,...(c.persons||[]).flatMap(p=>[p.name,p.idNo,p.nat]),...(c.items||[]).map(i=>i.name)].join(' ');if(!t.includes(F.q))return false;}
   return true;}).sort((a,b)=>(b.dateG||'').localeCompare(a.dateG||'')||(b.serial-a.serial));}
-function filterText(){const F=getF(),p=[];
-  p.push(F.from||F.to?`الفترة: من ${F.from?isoToH(F.from)+' هـ':'البداية'} إلى ${F.to?isoToH(F.to)+' هـ':'تاريخه'}`:'الفترة: جميع الفترات');
-  [['type','نوع الحالة'],['squad','الفرقة'],['nat','الجنسية'],['label','الموقع'],['action','الإجراء'],['gender','الجنس'],['idType','نوع الهوية'],['q','بحث']].forEach(([k,n])=>{if(F[k])p.push(`${n}: ${F[k]}`);});
-  return p.join(' | ');}
+function filterText(noDate){const F=getF(),p=[];
+  if(!noDate)p.push(F.from||F.to?`الفترة: من ${F.from?isoToH(F.from)+' هـ':'البداية'} إلى ${F.to?isoToH(F.to)+' هـ':'تاريخه'}`:'الفترة: جميع الفترات');
+  [['type','نوع الحالة'],['squad','الفرقة'],['member','الفرد'],['nat','الجنسية'],['label','الموقع'],['action','الإجراء'],['gender','الجنس'],['idType','نوع الهوية'],['q','بحث']].forEach(([k,n])=>{if(F[k])p.push(`${n}: ${F[k]}`);});
+  return p.join(' | ')||'بدون فلاتر إضافية';}
 function applyPreset(k){const t=todayH();fFrom.set(null);fTo.set(null);
   if(k==='today'){fFrom.set(hStr(t.y,t.m,t.d));fTo.set(hStr(t.y,t.m,t.d));}
   else if(k==='week'){const n=new Date();const a=g2h(new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()-6,12)));fFrom.set(hStr(a.y,a.m,a.d));fTo.set(hStr(t.y,t.m,t.d));}
@@ -597,7 +647,7 @@ function itemsTxt(c){return(c.items||[]).map(i=>`${i.name||''} ${i.qty??''} ${i.
 function renderList(){
   const cs=filtered();$('#listCount').textContent=cs.length+' حالة';$('#listFilterTxt').textContent=filterText();
   const LIM=1000;
-  $('#listTbl tbody').innerHTML=cs.slice(0,LIM).map(c=>`<tr data-id="${c.id}"><td>${c.serial}</td><td><b>${esc(c.caseNo)}</b></td><td>${esc(c.dateH)}</td><td>${esc(c.dateG)}</td><td>${esc(c.caseType)}</td><td>${esc(c.squad)}</td>
+  $('#listTbl tbody').innerHTML=cs.slice(0,LIM).map(c=>`<tr data-id="${c.id}"><td>${c.serial}</td><td><b>${esc(c.caseNo)}</b></td><td>${esc(c.dateH)}</td><td>${esc(c.dateG)}</td><td>${esc(c.caseType)}</td><td>${esc(c.squad)}${(c.members||[]).length?`<br><span class="hint">${c.members.map(esc).join('، ')}</span>`:''}</td>
     <td style="text-align:right">${(c.persons||[]).map(p=>esc(p.name)+(p.nat?` <span class="hint">(${esc(p.nat)})</span>`:'')).join('<br>')||'—'}</td><td>${esc(itemsTxt(c))||'—'}</td><td>${esc(c.label)||(c.lat!=null?'📍':'—')}</td><td>${esc(c.action)}</td>
     <td class="no-print" style="white-space:nowrap"><button class="btn sm sec" data-act="view">عرض</button> <button class="btn sm blue" data-act="edit">تعديل</button> <button class="btn sm red" data-act="del">حذف</button></td></tr>`).join('')
     +(cs.length>LIM?`<tr><td colspan="11">يُعرض أول ${LIM} — استخدم الفلاتر أو التصدير لعرض الكل</td></tr>`:'')
@@ -609,6 +659,7 @@ function caseHTML(c){
   <table class="kv"><tr><th>م</th><td>${c.serial}</td><th>رقم الحالة</th><td><b>${esc(c.caseNo)}</b></td></tr>
   <tr><th>التاريخ الهجري</th><td>${esc(c.dateH)} هـ</td><th>التاريخ الميلادي</th><td>${esc(fmtG(c.dateG))}</td></tr>
   <tr><th>الوقت</th><td>${esc(c.time)||'—'}</td><th>نوع الحالة</th><td>${esc(c.caseType)}</td></tr>
+  <tr><th>الأفراد المنفذون</th><td colspan="3">${(c.members||[]).map(esc).join('، ')||'—'}</td></tr>
   <tr><th>الفرقة</th><td>${esc(c.squad)||'—'}</td><th>الإجراء المتخذ</th><td>${esc(c.action)||'—'}</td></tr>
   <tr><th>التسمية</th><td>${esc(c.label)||'—'}</td><th>الإحداثي</th><td dir="ltr">${c.lat!=null?`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`:'—'}</td></tr></table>
   <h4>المقبوض عليهم (${(c.persons||[]).length})</h4>
@@ -673,6 +724,7 @@ function renderStats(){
     statCard({title:'الحالات حسب نوع الحالة',rows:agg(cs,c=>c.caseType,pc),cols:['نوع الحالة','عدد الحالات','المقبوض عليهم'],extra:true,chart:'hbar'}),
     statCard({title:'المقبوض عليهم حسب الجنسية',rows:agg(ps,p=>p.nat),cols:['الجنسية','عدد الأشخاص'],chart:'hbar',limit:15}),
     statCard({title:'الحالات حسب الفرقة',rows:agg(cs,c=>c.squad,pc),cols:['الفرقة','عدد الحالات','المقبوض عليهم'],extra:true,chart:'bar'}),
+    statCard({title:'الحالات حسب الفرد المنفذ',rows:agg(cs,c=>c.members&&c.members.length?c.members:['غير محدد'],pc),cols:['الفرد','عدد الحالات','المقبوض عليهم'],extra:true,chart:'hbar',limit:15}),
     statCard({title:'أكثر المواقع تسجيلًا للحالات',rows:agg(cs,c=>c.label||(c.lat!=null?'موقع بدون تسمية':'بدون موقع'),pc),cols:['الموقع','عدد الحالات','المقبوض عليهم'],extra:true,chart:'hbar',limit:10}),
     statCard({title:'الإجراء المتخذ',rows:agg(cs,c=>c.action),cols:['الإجراء','عدد الحالات'],chart:'doughnut'}),
     statCard({title:'المقبوض عليهم حسب نوع الهوية',rows:agg(ps,p=>p.idType),cols:['نوع الهوية','عدد الأشخاص'],chart:'doughnut'}),
@@ -703,7 +755,7 @@ function paintHeat(H,cs,{weight='cases',radius=28,markers=true}={}){
   if(!H)return[];if(H.heat)H.map.removeLayer(H.heat);H.heat=null;H.markers.clearLayers();
   const arr=heatPoints(cs,weight);if(!arr.length)return arr;const max=Math.max(...arr.map(o=>o.w));
   const b=L.latLngBounds(arr.map(o=>[o.lat,o.lng]));H.map.invalidateSize();H.map.fitBounds(b.pad(0.15),{maxZoom:15});
-  if(L.heatLayer)H.heat=L.heatLayer(arr.map(o=>[o.lat,o.lng,o.w]),{radius,blur:Math.round(radius*.8),max:Math.max(1,max*0.6),minOpacity:.4,maxZoom:H.map.getZoom(),gradient:GRAD}).addTo(H.map);
+  if(L.heatLayer&&H.map.getContainer().offsetWidth>0)H.heat=L.heatLayer(arr.map(o=>[o.lat,o.lng,o.w]),{radius,blur:Math.round(radius*.8),max:Math.max(1,max*0.6),minOpacity:.4,maxZoom:H.map.getZoom(),gradient:GRAD}).addTo(H.map);
   if(markers)arr.forEach(o=>{const r=o.w/max;L.circleMarker([o.lat,o.lng],{radius:4+r*8,color:'#fff',weight:1.5,fillColor:r>.66?'#d7191c':r>.33?'#f29e2e':'#2c7bb6',fillOpacity:.9})
     .bindPopup(`<b>${esc(o.label||'موقع بدون تسمية')}</b><br>عدد الحالات: ${o.cs.length}<br>${o.cs.slice(0,8).map(c=>`• ${esc(c.caseNo)} — ${esc(c.caseType)} (${esc(c.dateH)})`).join('<br>')}`).addTo(H.markers);});
   return arr;}
@@ -715,13 +767,87 @@ function renderHeat(){
    ${byLabel.slice(0,20).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.k)}</td><td><b>${r.n}</b></td><td>${r.e}</td></tr>`).join('')||'<tr><td colspan="4" class="hint">لا توجد مواقع</td></tr>'}</tbody></table>`;
 }
 
+/* ================= المقارنات ================= */
+let cA1,cA2,cB1,cB2,CMPCH=[],CMPDATA=null;
+const DIMS={
+  caseType:['نوع الحالة',c=>[c.caseType],'c'],squad:['الفرقة',c=>[c.squad],'c'],member:['الفرد المنفذ',c=>c.members&&c.members.length?c.members:['غير محدد'],'c'],
+  nat:['الجنسية',p=>[p.nat],'p'],label:['الموقع',c=>[c.label||(c.lat!=null?'موقع بدون تسمية':'بدون موقع')],'c'],action:['الإجراء المتخذ',c=>[c.action],'c'],
+  idType:['نوع الهوية',p=>[p.idType],'p'],gender:['الجنس',p=>[p.gender],'p'],wd:['يوم الأسبوع',c=>[wdOf(c.dateG)],'c'],period:['فترة اليوم',c=>[periodOf(c.time)],'c']};
+function hAdd(h,days){const [y,m,d]=h.split('/').map(Number);const g=h2g(y,m,d);const x=g2h(new Date(g.getTime()+days*864e5));return hStr(x.y,x.m,x.d);}
+function hClamp(y,m,d){const l=lastDayH(y,m);return hStr(y,m,Math.min(d,l));}
+function cmpPreset(k,silent){const t=todayH(),T=hStr(t.y,t.m,t.d);let a1,a2,b1,b2;
+  const prev=(y,m)=>m===1?[y-1,12]:[y,m-1];
+  if(k==='mtd'){a1=hStr(t.y,t.m,1);a2=T;const [y,m]=prev(t.y,t.m);b1=hStr(y,m,1);b2=hClamp(y,m,t.d);}
+  else if(k==='pm'){const [y,m]=prev(t.y,t.m),[y2,m2]=prev(y,m);a1=hStr(y,m,1);a2=hStr(y,m,lastDayH(y,m));b1=hStr(y2,m2,1);b2=hStr(y2,m2,lastDayH(y2,m2));}
+  else if(k==='ym'){a1=hStr(t.y,t.m,1);a2=T;b1=hStr(t.y-1,t.m,1);b2=hClamp(t.y-1,t.m,t.d);}
+  else if(k==='ytd'){a1=hStr(t.y,1,1);a2=T;b1=hStr(t.y-1,1,1);b2=hClamp(t.y-1,t.m,t.d);}
+  else if(k==='w'){a1=hAdd(T,-6);a2=T;b1=hAdd(T,-13);b2=hAdd(T,-7);}
+  else if(k==='ram'){const y=t.m>=9?t.y:t.y-1;a1=hStr(y,9,1);a2=hStr(y,9,lastDayH(y,9));b1=hStr(y-1,9,1);b2=hStr(y-1,9,lastDayH(y-1,9));}
+  cA1.set(a1);cA2.set(a2);cB1.set(b1);cB2.set(b2);if(!silent)renderCompare();}
+function chgCell(a,b){const d=a-b;const cls=d>0?'cmp-up':d<0?'cmp-down':'cmp-eq';const arrow=d>0?'▲':d<0?'▼':'=';
+  const pct=b?((d/b)*100).toFixed(1)+'%':(a?'جديد':'—');return{d,pct,html:`<td class="${cls}">${arrow} <bdi dir="ltr">${d>0?'+':''}${+d.toFixed(2)}</bdi></td><td class="${cls}"><bdi dir="ltr">${d>0&&b?'+':''}${pct}</bdi></td>`};}
+function dimCount(cs,dim){const [,fn,kind]=DIMS[dim];const m=new Map();(kind==='p'?cs.flatMap(c=>personsOf(c)):cs).forEach(x=>fn(x).forEach(k=>{k=(k||'').toString().trim()||'غير محدد';m.set(k,(m.get(k)||0)+1);}));return m;}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/864e5)+1;}
+function cmpChartsToImg(){CMPCH.forEach(ch=>{try{const img=ch.canvas.parentNode.querySelector('img.pimg');if(img)img.src=ch.toBase64Image('image/png',1);}catch{}});}
+function renderCompare(){
+  if(!cA1)return;CMPCH.forEach(c=>c.destroy());CMPCH=[];
+  const a1=cA1.getBound(false),a2=cA2.getBound(true),b1=cB1.getBound(false),b2=cB2.getBound(true);
+  if(!a1||!a2||!b1||!b2){$('#cmpOut').innerHTML='<div class="card hint">حدّد بداية ونهاية الفترتين (أ) و(ب) أو اختر مقارنة جاهزة.</div>';return;}
+  const base=getF(),A=filtered({...base,from:a1,to:a2}),B=filtered({...base,from:b1,to:b2});
+  const pA=A.flatMap(c=>personsOf(c,base)),pB=B.flatMap(c=>personsOf(c,base)),dA=daysBetween(a1,a2),dB=daysBetween(b1,b2);
+  const lblA=`${isoToH(a1)} – ${isoToH(a2)} هـ (${dA} يوم)`,lblB=`${isoToH(b1)} – ${isoToH(b2)} هـ (${dB} يوم)`;
+  const kp=[['عدد الحالات',A.length,B.length],['عدد المقبوض عليهم',pA.length,pB.length],['ذكور',pA.filter(p=>p.gender==='ذكر').length,pB.filter(p=>p.gender==='ذكر').length],
+    ['إناث',pA.filter(p=>p.gender==='أنثى').length,pB.filter(p=>p.gender==='أنثى').length],['عدد الجنسيات',new Set(pA.map(p=>p.nat).filter(Boolean)).size,new Set(pB.map(p=>p.nat).filter(Boolean)).size],
+    ['عدد المواقع',new Set(A.map(c=>c.label).filter(Boolean)).size,new Set(B.map(c=>c.label).filter(Boolean)).size],
+    ['معدل الحالات اليومي',+(A.length/dA).toFixed(2),+(B.length/dB).toFixed(2)],['متوسط المقبوض عليهم/حالة',A.length?+(pA.length/A.length).toFixed(2):0,B.length?+(pB.length/B.length).toFixed(2):0]];
+  const qty=cs=>{const m=new Map();cs.forEach(c=>(c.items||[]).forEach(i=>{const k=`${i.name||'غير محدد'} (${i.unit||'—'})`;m.set(k,(m.get(k)||0)+(+i.qty||0));}));return m;};
+  const qA=qty(A),qB=qty(B),qKeys=[...new Set([...qA.keys(),...qB.keys()])].sort((x,y)=>(qA.get(y)||0)+(qB.get(y)||0)-(qA.get(x)||0)-(qB.get(x)||0));
+  const dims=$$('#cmpDims input:checked').map(i=>i.value);
+  CMPDATA={lblA,lblB,kp,q:qKeys.map(k=>[k,+(qA.get(k)||0).toFixed(3),+(qB.get(k)||0).toFixed(3)]),dims:{}};
+  const kRow=(n,a,b)=>`<tr><td style="text-align:right"><b>${n}</b></td><td>${a}</td><td>${b}</td>${chgCell(a,b).html}</tr>`;
+  let html=`<div class="card print-only"><b>نطاق المقارنة:</b> ${esc(filterText(true))}</div>
+   <div class="card"><h3>المؤشرات الرئيسية</h3><div class="row" style="margin-bottom:8px"><span class="badge">أ: ${lblA}</span><span class="badge" style="background:#e8f0fb;color:#1d5fa8">ب: ${lblB}</span></div>
+   <div class="tbl-wrap"><table class="t"><thead><tr><th>المؤشر</th><th>الفترة (أ)</th><th>الفترة (ب)</th><th>الفرق</th><th>نسبة التغير</th></tr></thead><tbody>${kp.map(r=>kRow(...r)).join('')}</tbody></table></div>
+   ${A.length+B.length?'':'<p class="hint">لا توجد حالات في الفترتين.</p>'}</div><div class="stat-grid">`;
+  const after=[];
+  dims.forEach(dim=>{const mA=dimCount(A,dim),mB=dimCount(B,dim);const keys=[...new Set([...mA.keys(),...mB.keys()])].sort((x,y)=>((mA.get(y)||0)+(mB.get(y)||0))-((mA.get(x)||0)+(mB.get(x)||0)));
+    const rows=keys.map(k=>[k,mA.get(k)||0,mB.get(k)||0]);CMPDATA.dims[DIMS[dim][0]]=rows;const top=rows.slice(0,12),id='cmp'+dim;
+    const unit=DIMS[dim][2]==='p'?'(عدد الأشخاص)':'(عدد الحالات)';
+    html+=`<div class="card stat-card"><h3>المقارنة حسب ${DIMS[dim][0]} <span class="hint">${unit}</span></h3>${rows.length?`<div class="chart"><canvas id="${id}"></canvas><img class="pimg" alt=""></div>`:''}
+     <table class="t"><thead><tr><th>${DIMS[dim][0]}</th><th>أ</th><th>ب</th><th>الفرق</th><th>التغير</th></tr></thead><tbody>
+     ${rows.slice(0,25).map(r=>`<tr><td>${esc(r[0])}</td><td><b>${r[1]}</b></td><td>${r[2]}</td>${chgCell(r[1],r[2]).html}</tr>`).join('')||'<tr><td colspan="5" class="hint">لا توجد بيانات</td></tr>'}
+     ${rows.length>25?`<tr><td colspan="5" class="hint">+ ${rows.length-25} بند آخر (انظر ملف Excel)</td></tr>`:''}</tbody></table></div>`;
+    if(top.length)after.push(()=>{if(typeof Chart==='undefined')return;const cv=document.getElementById(id);if(!cv)return;
+      CMPCH.push(new Chart(cv,{type:'bar',data:{labels:top.map(r=>r[0]),datasets:[{label:'الفترة (أ)',data:top.map(r=>r[1]),backgroundColor:'#15664d',borderRadius:4,maxBarThickness:26},{label:'الفترة (ب)',data:top.map(r=>r[2]),backgroundColor:'#1d5fa8',borderRadius:4,maxBarThickness:26}]},
+        options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',rtl:true},tooltip:{rtl:true}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}));});});
+  html+=`</div><div class="card"><h3>مقارنة كميات المضبوطات</h3><table class="t"><thead><tr><th>الصنف (الوحدة)</th><th>أ</th><th>ب</th><th>الفرق</th><th>التغير</th></tr></thead><tbody>
+    ${CMPDATA.q.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${r[1]}</b></td><td>${r[2]}</td>${chgCell(r[1],r[2]).html}</tr>`).join('')||'<tr><td colspan="5" class="hint">لا توجد مضبوطات</td></tr>'}</tbody></table></div>`;
+  // اتجاه يومي متراكب
+  html+=`<div class="card stat-card"><h3>المنحنى اليومي للفترتين (اليوم رقم 1 = بداية كل فترة)</h3><div class="chart"><canvas id="cmpTrend"></canvas><img class="pimg" alt=""></div></div>`;
+  $('#cmpOut').innerHTML=html;after.forEach(f=>f());
+  if(typeof Chart!=='undefined'){const n=Math.max(dA,dB),serie=(cs,s)=>{const arr=Array(n).fill(0);cs.forEach(c=>{const i=daysBetween(s,c.dateG)-1;if(i>=0&&i<n)arr[i]++;});return arr;};
+    CMPCH.push(new Chart($('#cmpTrend'),{type:'line',data:{labels:Array.from({length:n},(_,i)=>i+1),datasets:[{label:'الفترة (أ)',data:serie(A,a1),borderColor:'#15664d',backgroundColor:'rgba(21,102,77,.12)',fill:true,tension:.3,pointRadius:2},{label:'الفترة (ب)',data:serie(B,b1),borderColor:'#1d5fa8',borderDash:[5,4],tension:.3,pointRadius:2}]},
+      options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',rtl:true},tooltip:{rtl:true}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}));}
+}
+function exportCompareExcel(){
+  if(!CMPDATA)return toast('حدّد الفترتين أولًا',true);if(typeof XLSX==='undefined')return toast('مكتبة Excel غير متاحة (تحتاج إنترنت)',true);
+  const pc=(a,b)=>b?+(((a-b)/b)*100).toFixed(1)+'%':(a?'جديد':'—');
+  const sh=(title,rows)=>[[title],['الفترة (أ)',CMPDATA.lblA],['الفترة (ب)',CMPDATA.lblB],[filterText(true)],[],['البند','الفترة (أ)','الفترة (ب)','الفرق','نسبة التغير'],...rows.map(r=>[r[0],r[1],r[2],+(r[1]-r[2]).toFixed(3),pc(r[1],r[2])])];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  const add=(name,aoa)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:36},{wch:14},{wch:14},{wch:10},{wch:12}];XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));};
+  add('المؤشرات الرئيسية',sh('المقارنة بين فترتين — المؤشرات الرئيسية',CMPDATA.kp));
+  Object.entries(CMPDATA.dims).forEach(([n,rows])=>add(n,sh('المقارنة حسب '+n,rows)));
+  add('المضبوطات',sh('مقارنة كميات المضبوطات',CMPDATA.q));
+  const t=todayH();XLSX.writeFile(wb,`مقارنة_فترتين_${t.y}-${pad(t.m)}-${pad(t.d)}.xlsx`);toast('✔ تم تصدير المقارنة');
+}
+
 /* ================= الطباعة ================= */
 function setPage(o){let s=$('#pageStyle');if(!s){s=document.createElement('style');s.id='pageStyle';document.head.appendChild(s);}s.textContent=`@media print{@page{size:A4 ${o};margin:10mm}}`;}
 function chartsToImg(){CHARTS.forEach(ch=>{try{const img=ch.canvas.parentNode.querySelector('img.pimg');if(img)img.src=ch.toBase64Image('image/png',1);}catch{}});}
 async function printView(kind){
   document.body.dataset.print=kind;setPage(kind==='list'?'landscape':'portrait');
-  const titles={stats:'التقرير الإحصائي للحالات الأمنية',heat:'الخريطة الحرارية لمواقع الحالات',list:'سجل الحالات الأمنية'};
-  $('#printHead').innerHTML=orgBlock(titles[kind]);chartsToImg();
+  const titles={stats:'التقرير الإحصائي للحالات الأمنية',heat:'الخريطة الحرارية لمواقع الحالات',list:'سجل الحالات الأمنية',compare:'تقرير المقارنة بين فترتين'};
+  $('#printHead').innerHTML=orgBlock(titles[kind]);chartsToImg();cmpChartsToImg();
   const H=kind==='stats'?HS:kind==='heat'?HH:null;
   if(H){const ov=document.createElement('div');ov.className='overlay';ov.textContent='⏳ جارٍ تجهيز التقرير للطباعة...';document.body.appendChild(ov);
     H.map.getContainer().classList.add('print-fixed');H.map.getContainer().style.height='520px';
@@ -729,20 +855,20 @@ async function printView(kind){
     await sleep(1800);ov.remove();}
   window.print();
 }
-window.addEventListener('beforeprint',chartsToImg);
+window.addEventListener('beforeprint',()=>{chartsToImg();cmpChartsToImg();});
 window.addEventListener('afterprint',()=>{delete document.body.dataset.print;[HS,HH].forEach(H=>{if(H){const el=H.map.getContainer();el.classList.remove('print-fixed');el.style.height='';H.map.invalidateSize();}});});
 
 /* ================= Excel ================= */
 function exportExcel(){
   const cs=filtered(),F=getF();if(!cs.length)return toast('لا توجد بيانات للتصدير',true);
-  const casesRows=cs.map(c=>({'م':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'التاريخ الميلادي':c.dateG,'اليوم':wdOf(c.dateG),'الوقت':c.time||'','نوع الحالة':c.caseType,'الفرقة':c.squad,
+  const casesRows=cs.map(c=>({'م':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'التاريخ الميلادي':c.dateG,'اليوم':wdOf(c.dateG),'الوقت':c.time||'','نوع الحالة':c.caseType,'الفرقة':c.squad,'الأفراد المنفذون':(c.members||[]).join('، '),
     'عدد المقبوض عليهم':(c.persons||[]).length,'أسماء المقبوض عليهم':(c.persons||[]).map(p=>p.name).join(' / '),'المضبوطات':itemsTxt(c),'تفاصيل الحالة':c.details,
     'الإحداثي':c.lat!=null?`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`:'','التسمية':c.label,'الإجراء المتخذ':c.action,'الملاحظات':c.notes}));
   const pRows=[];cs.forEach(c=>personsOf(c,F).forEach((p,i)=>pRows.push({'م الحالة':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'التاريخ الميلادي':c.dateG,'م':i+1,'الاسم':p.name,'الجنسية':p.nat,'نوع الهوية':p.idType,'رقم الهوية':String(p.idNo||''),'الجنس':p.gender,'نوع الحالة':c.caseType,'الفرقة':c.squad,'الموقع':c.label,'الإجراء المتخذ':c.action})));
   const iRows=[];cs.forEach(c=>(c.items||[]).forEach(it=>iRows.push({'م الحالة':c.serial,'رقم الحالة':c.caseNo,'التاريخ الهجري':c.dateH,'الصنف':it.name,'الكمية':it.qty,'الوحدة':it.unit,'نوع الحالة':c.caseType,'الفرقة':c.squad,'الموقع':c.label})));
   const ps=cs.flatMap(c=>personsOf(c,F));const sum=[['التقرير الإحصائي — '+(ORG.org||'')],[filterText()],[],['عدد الحالات',cs.length],['عدد المقبوض عليهم',ps.length],[]];
   const block=(t,rows)=>{sum.push([t,'العدد','النسبة']);const tot=rows.reduce((s,r)=>s+r.n,0);rows.forEach(r=>sum.push([r.k,r.n,tot?+(r.n/tot*100).toFixed(1)+'%':'']));sum.push(['الإجمالي',tot],[]);};
-  block('نوع الحالة',agg(cs,c=>c.caseType));block('الجنسية',agg(ps,p=>p.nat));block('الفرقة',agg(cs,c=>c.squad));block('الموقع',agg(cs,c=>c.label));
+  block('نوع الحالة',agg(cs,c=>c.caseType));block('الجنسية',agg(ps,p=>p.nat));block('الفرقة',agg(cs,c=>c.squad));block('الموقع',agg(cs,c=>c.label));block('الفرد المنفذ',agg(cs,c=>c.members&&c.members.length?c.members:['غير محدد']));
   block('الإجراء المتخذ',agg(cs,c=>c.action));block('نوع الهوية',agg(ps,p=>p.idType));block('الجنس',agg(ps,p=>p.gender));
   block('الشهر الهجري',agg(cs,c=>c.dateH.slice(0,7)).sort((a,b)=>a.k.localeCompare(b.k)));
   if(typeof XLSX==='undefined'){const rows=[Object.keys(casesRows[0]),...casesRows.map(Object.values)];
@@ -750,7 +876,7 @@ function exportExcel(){
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
   const add=(name,ws,w)=>{ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name);};
   add('الملخص',XLSX.utils.aoa_to_sheet(sum),[40,12,10]);
-  add('الحالات',XLSX.utils.json_to_sheet(casesRows),[6,14,12,12,10,8,22,16,10,40,30,60,22,26,26,30]);
+  add('الحالات',XLSX.utils.json_to_sheet(casesRows),[6,14,12,12,10,8,22,16,28,10,40,30,60,22,26,26,30]);
   add('المقبوض عليهم',XLSX.utils.json_to_sheet(pRows.length?pRows:[{'ملاحظة':'لا يوجد'}]),[8,14,12,12,5,30,14,20,14,8,22,16,24,26]);
   add('المضبوطات',XLSX.utils.json_to_sheet(iRows.length?iRows:[{'ملاحظة':'لا يوجد'}]),[8,14,12,24,10,10,22,16,24]);
   const t=todayH();XLSX.writeFile(wb,`تقرير_الحالات_${t.y}-${pad(t.m)}-${pad(t.d)}.xlsx`);toast('✔ تم تصدير ملف Excel');
@@ -793,9 +919,11 @@ function applyOrg(){$('#hdrOrg').textContent=ORG.org||'قاعدة بيانات �
 /* ================= التبويبات ================= */
 let curTab='form';
 function showTab(t){curTab=t;$$('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));$$('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
-  $('#filterBar').classList.toggle('hidden',!['list','stats','heat'].includes(t));refreshView();
+  $('#filterBar').classList.toggle('hidden',!['list','stats','heat','compare'].includes(t));$('#filterBar').classList.toggle('cmp-mode',t==='compare');
+  $$('[data-preset]').forEach(b=>b.classList.toggle('hidden',t==='compare'));$('#presetLbl').classList.toggle('hidden',t==='compare');refreshView();
   if(t==='form'&&fMap)setTimeout(()=>fMap.invalidateSize(),50);if(t==='settings')renderSettings();}
 function refreshView(){$('#fCount').textContent=['list','stats','heat'].includes(curTab)?filtered().length+' حالة مطابقة':'';
+  if(curTab==='compare')setTimeout(renderCompare,30);
   if(curTab==='list')renderList();else if(curTab==='stats')setTimeout(renderStats,30);else if(curTab==='heat')setTimeout(renderHeat,30);}
 
 /* ================= التشغيل ================= */
@@ -806,6 +934,14 @@ async function init(){
   applyOrg();
   datePick=HijriPicker($('#cDateH'));datePick.onUpdate=r=>{$('#cDateG').value=r&&!r.error?fmtG(r.g):(r&&r.error?'⚠ تاريخ غير صحيح':'');};datePick.set(datePick.get().h);
   fFrom=HijriPicker($('#fFrom'),{empty:true,onChange:refreshView});fTo=HijriPicker($('#fTo'),{empty:true,onChange:refreshView});
+  cA1=HijriPicker($('#cA1'),{empty:true,onChange:renderCompare});cA2=HijriPicker($('#cA2'),{empty:true,onChange:renderCompare});
+  cB1=HijriPicker($('#cB1'),{empty:true,onChange:renderCompare});cB2=HijriPicker($('#cB2'),{empty:true,onChange:renderCompare});
+  $('#cmpDims').innerHTML='<span class="hint">محاور المقارنة:</span>'+Object.entries(DIMS).map(([k,d])=>`<label><input type="checkbox" value="${k}" ${['caseType','squad','member','nat','label'].includes(k)?'checked':''}> ${d[0]}</label>`).join('');
+  $('#cmpDims').addEventListener('change',renderCompare);
+  $$('[data-cmp]').forEach(b=>b.onclick=()=>cmpPreset(b.dataset.cmp));cmpPreset('mtd',true);
+  $('#mAdd').onclick=addMember;$('#mInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addMember();}});
+  $('#mInput').addEventListener('change',()=>{if(LISTS.members.includes($('#mInput').value.trim()))addMember();});
+  $('#mChips').addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(b){FORM_MEMBERS.splice(+b.dataset.mi,1);renderMChips();}});
   renderDatalists();initFormMap();resetForm(false);
   // أحداث
   $$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
@@ -820,7 +956,7 @@ async function init(){
   $('#placeRes').addEventListener('click',e=>{const d=e.target.closest('[data-lat]');if(!d)return;$('#placeRes').classList.add('hidden');
     $('#cLabel').value=d.dataset.name;labelAuto=false;setFormLoc(+d.dataset.lat,+d.dataset.lng,false,true);});
   document.addEventListener('click',e=>{if(!e.target.closest('#placeRes,#placeSearch'))$('#placeRes').classList.add('hidden');});
-  ['fType','fSquad','fNat','fAction','fGender','fIdType'].forEach(id=>document.getElementById(id).addEventListener('change',refreshView));
+  ['fType','fSquad','fMember','fNat','fAction','fGender','fIdType'].forEach(id=>document.getElementById(id).addEventListener('change',refreshView));
   let deb;['fLabel','fQ'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(refreshView,350);}));
   $$('[data-preset]').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
   $('#fClear').onclick=()=>{fFrom.set(null);fTo.set(null);Object.keys(FSEL).forEach(id=>document.getElementById(id).value='');$('#fLabel').value='';$('#fQ').value='';refreshView();};
