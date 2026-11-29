@@ -359,3 +359,30 @@ def test_export_without_data(env, monkeypatch):
         R.export_backup(PW)
     with pytest.raises(R.WrongPassword):
         R.export_backup("غلط")
+
+
+def test_pending_update_file_applied_with_password_only(env, monkeypatch):
+    """ملف واحد: program_update.zip بجانب البرنامج ← كلمة السر فقط ← يُطبَّق ويُنقل للأرشيف."""
+    monkeypatch.setattr(R, "BASE", env)
+    monkeypatch.setattr(R, "PENDING_UPDATE", env / "program_update.zip")
+    R.BUNDLE.write_bytes(make_bundle())
+    restarts = []
+    gate = R.Gate(restart=lambda: restarts.append(1))
+    cl = Client(gate)
+    local = {"REMOTE_ADDR": "127.0.0.1"}
+    cl.post("/__unlock", data={"t": token(cl), "password": PW}, environ_base=local)
+    R.PENDING_UPDATE.write_bytes(make_update([("templates/t.html", "قالب جديد".encode())]))
+    # من الشبكة: البرنامج يعمل عادي. من السيرفر نفسه: صفحة التحديث
+    assert cl.get("/", environ_base={"REMOTE_ADDR": "192.168.1.20"}).status_code == 200
+    r = cl.get("/", environ_base=local)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/__update")
+    page = cl.get("/__update", environ_base=local).get_data(as_text=True)
+    assert "يوجد تحديث جاهز" in page and 'type="file"' not in page
+    tok = page.split('name="t" value="')[1].split('"')[0]
+    r = cl.post("/__update", environ_base=local, data={"t": tok, "password": "غلط"})
+    assert "غير صحيحة" in r.get_data(as_text=True) and R.PENDING_UPDATE.exists()
+    r = cl.post("/__update", environ_base=local, data={"t": tok, "password": PW})
+    assert "تم التحديث" in r.get_data(as_text=True) and restarts == [1]
+    assert not R.PENDING_UPDATE.exists() and list((env / "bundle_backups").glob("applied_update_*.zip"))
+    files = dict(R.decrypt_bundle(PW, R.BUNDLE.read_bytes()))
+    assert files["templates/t.html"] == "قالب جديد".encode()

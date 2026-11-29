@@ -100,6 +100,9 @@ def encrypt_bundle(password: str, salt: bytes, files: list[tuple[str, bytes]]) -
 
 
 UPDATE_MAX = 50 * 1024 * 1024
+# «ملف واحد»: يُفك ملف التحديث الكامل في مجلد السيرفر فيضع هذا الملف بجانب run_reports.py،
+# وعند التشغيل تُطلب كلمة السر مرة واحدة فيُطبَّق تلقائيًا (بدون اختيار ملف).
+PENDING_UPDATE = BASE / "program_update.zip"
 
 
 def update_allowed(name: str) -> bool:
@@ -357,6 +360,14 @@ UPDATE_PAGE = """<p><b>تحديث البرنامج</b> بملف التحديث (
 <p class="m">يُحدَّث البرنامج على السيرفر ويُعاد تشفيره بنفس كلمة السر. بياناتك لا تتغير،
 وتُحفظ منها نسخة تلقائيًا في مجلد backups قبل التحديث، ونسخة من البرنامج السابق في bundle_backups.</p>"""
 
+UPDATE_READY_PAGE = """<p><b>يوجد تحديث جاهز للبرنامج</b> (program_update.zip بجانب البرنامج).</p>
+<p>اكتب كلمة سر التطبيق ثم «تحديث» — مرة واحدة فقط.</p>
+{err}<form method="post" action="/__update">
+<input type="hidden" name="t" value="{tok}">
+<input type="password" name="password" placeholder="كلمة سر التطبيق" required autofocus>
+<button type="submit">تحديث</button></form>
+<p class="m">بياناتك لا تتغير، وتُحفظ منها نسخة تلقائيًا في مجلد backups قبل التحديث.</p>"""
+
 UPDATE_DONE = """<p><b>تم التحديث</b> ({changed} ملف معدَّل، {added} ملف جديد).</p>
 <p>البرنامج يعيد التشغيل الآن.</p>
 <p><a href="/__bundle">⬇ تنزيل ملف البرنامج الجديد bundle.enc</a> — لتحديث نسخة الجوال على GitHub.</p>
@@ -443,6 +454,9 @@ class Gate:
                 return self._import(req)(environ, start_response)
             return self._import_form()(environ, start_response)
         if self.app is not None:
+            if path == "/" and PENDING_UPDATE.exists() and is_loopback(environ):
+                from werkzeug.utils import redirect
+                return redirect("/__update")(environ, start_response)
             return self.app(environ, start_response)
         from werkzeug.wrappers import Request
 
@@ -525,19 +539,29 @@ class Gate:
                                  "Cache-Control": "no-store"})
 
     def _update_form(self, err: str = ""):
-        return self._page(UPDATE_PAGE.format(err=f'<p class="e">{html.escape(err)}</p>' if err else "", tok=self.token))
+        page = UPDATE_READY_PAGE if PENDING_UPDATE.exists() else UPDATE_PAGE
+        return self._page(page.format(err=f'<p class="e">{html.escape(err)}</p>' if err else "", tok=self.token))
 
     def _update(self, req):
         if not hmac.compare_digest(req.form.get("t", ""), self.token):
             return self._update_form("انتهت صلاحية الصفحة، أعد المحاولة.")
         up = req.files.get("update")
-        if not (up and up.filename):
+        pending = not (up and up.filename) and PENDING_UPDATE.exists()
+        if not (up and up.filename) and not pending:
             return self._update_form("اختر ملف التحديث.")
         with self.lock:
             try:
                 if (PROGRAM / DB_REL).exists():
                     backup_data(quiet=True)
-                changed, added = apply_update(req.form.get("password", ""), up.stream)
+                if pending:
+                    with open(PENDING_UPDATE, "rb") as fh:
+                        changed, added = apply_update(req.form.get("password", ""), fh)
+                    import datetime
+                    keep = BASE / "bundle_backups"
+                    keep.mkdir(exist_ok=True)
+                    os.replace(PENDING_UPDATE, keep / f"applied_update_{datetime.datetime.now():%Y-%m-%d_%H%M%S}.zip")
+                else:
+                    changed, added = apply_update(req.form.get("password", ""), up.stream)
             except WrongPassword:
                 return self._update_form("كلمة السر غير صحيحة")
             except ValueError as e:
@@ -673,6 +697,10 @@ def main() -> int:
         print("  From other computers on the office network:")
         for ip in lan_addresses() or ["<this computer's IP address>"]:
             print(f"                      http://{ip}:{PORT}")
+    if PENDING_UPDATE.exists():
+        print()
+        print("  An UPDATE is ready (program_update.zip): the browser opens a page asking")
+        print("  for the app password once to apply it.")
     if gate.app is None:
         print()
         print("  First time: the browser opens a page asking for the app password.")
