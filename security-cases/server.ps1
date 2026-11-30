@@ -106,7 +106,7 @@ function Handle($ctx) {
             $file = Join-Path $Root ($path.TrimStart('/').Replace('/', '\'))
             if (Test-Path -LiteralPath $file -PathType Leaf) {
                 $ext = [System.IO.Path]::GetExtension($file).ToLower()
-                $type = switch ($ext) { '.js' {'application/javascript; charset=utf-8'} '.css' {'text/css; charset=utf-8'} '.png' {'image/png'} default {'application/octet-stream'} }
+                $type = switch ($ext) { '.js' {'application/javascript; charset=utf-8'} '.css' {'text/css; charset=utf-8'} '.png' {'image/png'} '.woff2' {'font/woff2'} '.jpg' {'image/jpeg'} default {'application/octet-stream'} }
                 Send $res ([System.IO.File]::ReadAllBytes($file)) $type 200 'public, max-age=604800'
             }
             else { Send $res ($Utf8.GetBytes('not found')) 'text/plain' 404 }

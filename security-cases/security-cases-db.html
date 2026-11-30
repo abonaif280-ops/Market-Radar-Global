@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>قاعدة بيانات الحالات الأمنية</title>
 <link rel="icon" href="app.ico">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* خط Tajawal محلي (SIL OFL) */
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:400;font-display:swap;src:url(lib/fonts/tajawal-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:500;font-display:swap;src:url(lib/fonts/tajawal-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:700;font-display:swap;src:url(lib/fonts/tajawal-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:800;font-display:swap;src:url(lib/fonts/tajawal-arabic-800-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:400;font-display:swap;src:url(lib/fonts/tajawal-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:700;font-display:swap;src:url(lib/fonts/tajawal-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:800;font-display:swap;src:url(lib/fonts/tajawal-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <link rel="stylesheet" href="lib/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--ink:#000;--muted:#262626;--line:#cfd6de;--pri:#0f5132;--pri2:#157a55;--soft:#e7f3ed;--acc:#a8842a;--danger:#b42318;--warn:#b54708;--blue:#1d5fa8}
@@ -261,19 +270,103 @@ nav#tabs i{font-style:normal}
   body[data-print=heat] .doc-head img{height:44px}
   body[data-print=heat] .legend-heat{margin-top:4px}
 }
+/* ===== شاشة الدخول ===== */
+.lg-wrap{position:fixed;inset:0;z-index:6000;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:110px 16px 16px;overflow:auto;color:#fff;
+  background:radial-gradient(1200px 700px at 50% -10%,#1b6b4f 0%,#0b3d2e 45%,#041d15 100%)}
+.lg-wrap.hidden{display:none}
+.lg-bg{position:absolute;inset:0;pointer-events:none;opacity:.10;
+  background:repeating-linear-gradient(45deg,#d4af37 0 1px,transparent 1px 26px),repeating-linear-gradient(-45deg,#d4af37 0 1px,transparent 1px 26px)}
+.lg-glow{position:absolute;width:620px;height:620px;border-radius:50%;top:50%;left:50%;transform:translate(-50%,-58%);pointer-events:none;
+  background:radial-gradient(circle,rgba(212,175,55,.22),rgba(212,175,55,0) 65%);animation:lgPulse 6s ease-in-out infinite}
+@keyframes lgPulse{0%,100%{opacity:.65}50%{opacity:1}}
+.lg-card{position:relative;width:100%;max-width:500px;text-align:center;padding:30px 30px 26px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid rgba(212,175,55,.45);
+  box-shadow:0 25px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.15);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  animation:lgIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lgIn{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+.lg-logo{width:150px;height:150px;margin:-95px auto 6px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5)) drop-shadow(0 0 18px rgba(212,175,55,.35));animation:lgFloat 5s ease-in-out infinite}
+.lg-logo img{width:100%;height:100%;object-fit:contain}
+@keyframes lgFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.lg-kicker{font-size:13px;letter-spacing:.5px;color:#e8d28a;font-weight:700;margin-top:4px}
+.lg-title{margin:6px 0 4px;font-size:27px;font-weight:800;line-height:1.35;
+  background:linear-gradient(90deg,#f6e7a8,#d4af37,#fff4c4,#d4af37,#f6e7a8);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lgShine 6s linear infinite}
+@keyframes lgShine{to{background-position:200% center}}
+.lg-sub{font-size:17px;font-weight:700;color:#fff}
+.lg-sep{display:flex;align-items:center;gap:10px;margin:14px 0 18px;color:#d4af37;font-size:11px}
+.lg-sep span{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.8),transparent)}
+.lg-form{display:flex;flex-direction:column;gap:12px;text-align:right}
+.lg-form.hidden{display:none}
+.lg-field{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13.5px;color:#f3ecd0}
+.lg-field.hidden{display:none}
+.lg-field input{background:rgba(255,255,255,.95);border:1px solid rgba(212,175,55,.5);border-radius:11px;padding:12px 14px;font-size:16px;font-weight:700;color:#000;width:100%}
+.lg-field input:focus{outline:3px solid rgba(212,175,55,.45);border-color:#d4af37}
+.lg-pass{position:relative}
+.lg-pass button{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:18px;opacity:.7}
+.lg-btn{margin-top:6px;border:0;border-radius:12px;padding:13px;font-size:17px;font-weight:800;cursor:pointer;color:#1c1606;
+  background:linear-gradient(180deg,#f3dc84,#d4af37 55%,#b8902a);box-shadow:0 8px 20px rgba(212,175,55,.35);transition:transform .15s,box-shadow .15s}
+.lg-btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(212,175,55,.45)}
+.lg-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.lg-err{min-height:20px;color:#ffb4ab;font-weight:800;font-size:14px;text-align:center}
+.lg-warn{color:#ffd88a;font-size:13px;font-weight:700}
+.lg-warn.hidden,.lg-note.hidden{display:none}
+.lg-note{background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.5);border-radius:10px;padding:8px 10px;font-size:14px;text-align:center}
+.lg-msg{color:#e8d28a;font-weight:700;padding:10px}
+.lg-foot{position:relative;margin-top:26px;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;
+  font-size:13px;color:#d9e6df;text-align:center;line-height:1.7}
+.lg-foot img{height:40px}
+.lg-foot b{color:#e8d28a}
+.lg-shake{animation:lgShake .4s}
+@keyframes lgShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (max-height:700px){.lg-logo{width:110px;height:110px;margin-top:-70px}.lg-title{font-size:23px}.lg-wrap{padding-top:85px}}
+@media (max-width:480px){.lg-title{font-size:22px}.lg-card{padding:24px 18px}.lg-foot{font-size:11.5px}.lg-foot img{height:32px}}
+@media print{.lg-wrap{display:none!important}}
+.user-chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;font-weight:700;color:#fff}
+.user-chip button{border:0;border-radius:999px;background:#fff;color:var(--pri);font-weight:800;padding:3px 10px;cursor:pointer;font-size:12.5px}
+body.role-user .admin-only{display:none!important}
 </style>
 </head>
 <body>
+
+<!-- ===== شاشة الدخول ===== -->
+<div id="login" class="lg-wrap">
+  <div class="lg-bg"></div>
+  <div class="lg-glow"></div>
+  <main class="lg-card" role="dialog" aria-labelledby="lgTitle">
+    <div class="lg-logo"><img src="lib/logo.png" alt="شعار الأمن العام"></div>
+    <div class="lg-kicker">نظام إدارة الحالات</div>
+    <h1 id="lgTitle" class="lg-title">قوة المهمات والواجبات الخاصة</h1>
+    <div class="lg-sub">شرطة منطقة المدينة المنورة</div>
+    <div class="lg-sep"><span></span><i>◆</i><span></span></div>
+
+    <div id="lgLoading" class="lg-msg">⏳ جارٍ تحميل البيانات...</div>
+
+    <form id="lgForm" class="lg-form hidden" autocomplete="off">
+      <div id="lgSetupNote" class="lg-note hidden">أول تشغيل للنظام — أنشئ حساب <b>مدير النظام</b></div>
+      <label class="lg-field hidden" id="lgNameWrap"><span>الاسم والرتبة</span><input id="lgName" placeholder="مثال: عقيد / ..." maxlength="80"></label>
+      <label class="lg-field"><span>اسم المستخدم</span><input id="lgUser" dir="ltr" autocomplete="username" maxlength="40" required></label>
+      <label class="lg-field"><span>كلمة المرور</span><div class="lg-pass"><input id="lgPass" type="password" dir="ltr" autocomplete="current-password" maxlength="64" required><button type="button" id="lgEye" title="إظهار">👁</button></div></label>
+      <label class="lg-field hidden" id="lgPass2Wrap"><span>تأكيد كلمة المرور</span><input id="lgPass2" type="password" dir="ltr" maxlength="64"></label>
+      <div id="lgCaps" class="lg-warn hidden">⚠ زر الأحرف الكبيرة (Caps Lock) مفعّل</div>
+      <div id="lgErr" class="lg-err"></div>
+      <button class="lg-btn" id="lgBtn" type="submit">دخول</button>
+    </form>
+  </main>
+  <footer class="lg-foot">
+    <img src="lib/logo.png" alt="">
+    <div><b>الأمن العام</b> • شرطة منطقة المدينة المنورة • قوة المهمات والواجبات الخاصة<br><span id="lgClock"></span></div>
+  </footer>
+</div>
 <noscript>يجب تفعيل JavaScript لتشغيل قاعدة البيانات.</noscript>
 <header class="app-head">
   <div class="brand"><img id="hdrLogo" class="hidden" alt=""><div><h1 id="hdrOrg">قاعدة بيانات الحالات الأمنية</h1><small id="hdrSub">تسجيل الحالات والمقبوض عليهم والإحصائيات</small><div id="syncBadge" class="sync"></div></div></div>
+  <div id="userChip" class="user-chip"></div>
   <nav id="tabs">
     <button data-tab="form" class="active"><i>➕</i> <span class="lg">تسجيل حالة</span><span class="sh">تسجيل</span></button>
     <button data-tab="list"><i>📋</i> <span class="lg">سجل الحالات</span><span class="sh">السجل</span></button>
     <button data-tab="stats"><i>📊</i> <span class="lg">الإحصائيات</span><span class="sh">إحصاء</span></button>
     <button data-tab="compare"><i>📈</i> <span class="lg">المقارنات</span><span class="sh">مقارنة</span></button>
     <button data-tab="heat"><i>🔥</i> <span class="lg">الخريطة الحرارية</span><span class="sh">الحرارية</span></button>
-    <button data-tab="settings"><i>⚙️</i> <span class="lg">الإعدادات</span><span class="sh">إعدادات</span></button>
+    <button data-tab="settings" class="admin-only"><i>⚙️</i> <span class="lg">الإعدادات</span><span class="sh">إعدادات</span></button>
   </nav>
 </header>
 <div id="backupBanner" class="banner hidden"><span id="backupMsg"></span><button class="btn sm gold" onclick="exportBackup()">💾 أخذ نسخة احتياطية الآن</button></div>
@@ -462,6 +555,17 @@ nav#tabs i{font-style:normal}
   <!-- ===== الإعدادات ===== -->
   <section id="tab-settings" class="tab">
     <div class="card">
+      <h2>👥 المستخدمون والصلاحيات</h2>
+      <div class="grid g4" style="align-items:end">
+        <label class="f">الاسم والرتبة<input id="nuName" placeholder="مثال: رقيب / ..."></label>
+        <label class="f">اسم المستخدم (إنجليزي)<input id="nuUser" dir="ltr" placeholder="user1"></label>
+        <label class="f">كلمة المرور<input id="nuPass" type="password" dir="ltr"></label>
+        <label class="f">الصلاحية<select id="nuRole"><option value="user">مستخدم (تسجيل وتعديل وعرض)</option><option value="admin">مدير النظام (كل الصلاحيات)</option></select></label>
+      </div>
+      <div class="row" style="margin:10px 0"><button class="btn" id="nuAdd">+ إضافة مستخدم</button><span class="hint">المستخدم العادي لا يرى الإعدادات ولا يستطيع حذف الحالات. يُقفل النظام تلقائيًا بعد 30 دقيقة دون استخدام.</span></div>
+      <div id="usersBox"></div>
+    </div>
+    <div class="card">
       <h2>🏛️ بيانات الجهة (تظهر في الترويسة والتقارير المطبوعة)</h2>
       <div class="grid g3">
         <label class="f">اسم الجهة<input id="sOrg" placeholder="مثال: شرطة منطقة المدينة المنورة"></label>
@@ -490,7 +594,7 @@ nav#tabs i{font-style:normal}
 
     <div class="card">
       <h2>🧾 سجل العمليات (آخر 100 عملية)</h2>
-      <div class="tbl-wrap"><table class="t" id="logTbl"><thead><tr><th>التاريخ والوقت</th><th>العملية</th><th>رقم الحالة</th></tr></thead><tbody></tbody></table></div>
+      <div class="tbl-wrap"><table class="t" id="logTbl"><thead><tr><th>التاريخ والوقت</th><th>العملية</th><th>رقم الحالة</th><th>المستخدم</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 </main>
@@ -594,7 +698,7 @@ const DB={db:null,
 async function getMeta(k,def){const r=await DB.get('meta',k);return r?r.value:def;}
 const setMeta=(k,v)=>DB.put('meta',{key:k,value:v});
 
-let CASES=[],LISTS={},ORG={org:'',sub:'',logo:''},CENTER={lat:24.4672,lng:39.6111,zoom:12};
+let CASES=[],LISTS={},ORG={org:'شرطة منطقة المدينة المنورة',sub:'قوة المهمات والواجبات الخاصة',logo:''},CENTER={lat:24.4672,lng:39.6111,zoom:12};
 
 async function loadAll(){
   CASES=await DB.all('cases');
@@ -607,10 +711,10 @@ async function ensureValues(k,vals){let ch=false;for(let v of vals){v=(v||'').tr
 
 function saveCaseTx(rec,isNew){return new Promise((res,rej)=>{
   const t=DB.db.transaction(['cases','meta','log'],'readwrite');const cs=t.objectStore('cases'),ms=t.objectStore('meta'),lg=t.objectStore('log');let id=rec.id;
-  const put=()=>{const r=cs.put(rec);r.onsuccess=()=>{id=r.result;lg.add({at:new Date().toISOString(),action:isNew?'إضافة حالة':'تعديل حالة',caseNo:rec.caseNo});};};
+  const put=()=>{const r=cs.put(rec);r.onsuccess=()=>{id=r.result;lg.add({at:new Date().toISOString(),action:isNew?'إضافة حالة':'تعديل حالة',caseNo:rec.caseNo,user:CUR?CUR.u:''});};};
   if(isNew){delete rec.id;const g=ms.get('serial');g.onsuccess=()=>{const n=(g.result?g.result.value:0)+1;ms.put({key:'serial',value:n});rec.serial=n;put();};}else put();
   t.oncomplete=()=>{scheduleSync();res(id);};t.onerror=e=>{e.preventDefault();rej(t.error);};t.onabort=()=>rej(t.error);});}
-function deleteCaseTx(c){return DB.run(['cases','log'],'readwrite',t=>{t.objectStore('cases').delete(c.id);t.objectStore('log').add({at:new Date().toISOString(),action:'حذف حالة',caseNo:c.caseNo});});}
+function deleteCaseTx(c){return DB.run(['cases','log'],'readwrite',t=>{t.objectStore('cases').delete(c.id);t.objectStore('log').add({at:new Date().toISOString(),action:'حذف حالة',caseNo:c.caseNo,user:CUR?CUR.u:''});});}
 
 /* ================= القوائم المنسدلة (datalist) ================= */
 function renderDatalists(){
@@ -686,7 +790,7 @@ async function saveCase(){
   const old=editingId?CASES.find(c=>c.id===editingId):null,now=new Date().toISOString();
   const rec={...(old||{}),caseNo,dateH:d.h,dateG:d.g,time:$('#cTime').value,caseType,squad:$('#cSquad').value.trim(),members:[...FORM_MEMBERS],action:$('#cAction').value.trim(),
     persons,items,details:$('#cDetails').value.trim(),notes:$('#cNotes').value.trim(),lat:ll?ll[0]:null,lng:ll?ll[1]:null,label:$('#cLabel').value.trim(),
-    createdAt:old?old.createdAt:now,updatedAt:now};
+    createdAt:old?old.createdAt:now,updatedAt:now,createdBy:old?(old.createdBy||''):(CUR?CUR.name:''),updatedBy:CUR?CUR.name:''};
   try{await saveCaseTx(rec,!old);}catch(e){return toast(e&&e.name==='ConstraintError'?'رقم الحالة مسجل مسبقًا':'تعذّر الحفظ: '+(e&&e.message),true);}
   await ensureValues('caseTypes',[caseType]);await ensureValues('squads',[rec.squad]);await ensureValues('members',rec.members);await ensureValues('actions',[rec.action]);
   await ensureValues('nationalities',persons.map(p=>p.nat));await ensureValues('idTypes',persons.map(p=>p.idType));
@@ -821,11 +925,11 @@ function renderList(){
   const LIM=1000;
   $('#listTbl tbody').innerHTML=cs.slice(0,LIM).map(c=>`<tr data-id="${c.id}"><td>${c.serial}</td><td><b>${esc(c.caseNo)}</b></td><td>${esc(c.dateH)}</td><td>${esc(c.dateG)}</td><td>${esc(c.caseType)}</td><td>${esc(c.squad)}${(c.members||[]).length?`<br><span class="hint">${c.members.map(esc).join('، ')}</span>`:''}</td>
     <td style="text-align:right">${(c.persons||[]).map(p=>esc(p.name)+(p.nat?` <span class="hint">(${esc(p.nat)})</span>`:'')).join('<br>')||'—'}</td><td>${esc(itemsTxt(c))||'—'}</td><td>${esc(c.label)||(c.lat!=null?'📍':'—')}</td><td>${esc(c.action)}</td>
-    <td class="no-print" style="white-space:nowrap"><button class="btn sm sec" data-act="view">عرض</button> <button class="btn sm blue" data-act="edit">تعديل</button> <button class="btn sm red" data-act="del">حذف</button></td></tr>`).join('')
+    <td class="no-print" style="white-space:nowrap"><button class="btn sm sec" data-act="view">عرض</button> <button class="btn sm blue" data-act="edit">تعديل</button> <button class="btn sm red admin-only" data-act="del">حذف</button></td></tr>`).join('')
     +(cs.length>LIM?`<tr><td colspan="11">يُعرض أول ${LIM} — استخدم الفلاتر أو التصدير لعرض الكل</td></tr>`:'')
     +(!cs.length?'<tr><td colspan="11" class="hint">لا توجد حالات مطابقة</td></tr>':'');
 }
-function orgBlock(title){return`<div class="org">${ORG.logo?`<img src="${ORG.logo}" alt="">`:''}<div><b style="font-size:16px">${esc(ORG.org||'')}</b><br><span>${esc(ORG.sub||'')}</span></div></div><h2>${esc(title)}</h2><div class="hint" style="text-align:left">تاريخ الطباعة:<br>${(()=>{const t=todayH();return hStr(t.y,t.m,t.d)})()} هـ<br>${new Date().toLocaleDateString('en-CA')} م</div>`;}
+function orgBlock(title){return`<div class="org"><img src="${ORG.logo||'lib/logo.png'}" alt=""><div><b style="font-size:16px">${esc(ORG.org||'')}</b><br><span>${esc(ORG.sub||'')}</span></div></div><h2>${esc(title)}</h2><div class="hint" style="text-align:left">تاريخ الطباعة:<br>${(()=>{const t=todayH();return hStr(t.y,t.m,t.d)})()} هـ<br>${new Date().toLocaleDateString('en-CA')} م</div>`;}
 function caseHTML(c){
   return`<div class="doc-head">${orgBlock('بيان حالة أمنية')}</div>
   <table class="kv"><tr><th>م</th><td>${c.serial}</td><th>رقم الحالة</th><td><b>${esc(c.caseNo)}</b></td></tr>
@@ -841,7 +945,7 @@ function caseHTML(c){
   ${(c.items||[]).map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty??''}</td><td>${esc(it.unit)}</td></tr>`).join('')||'<tr><td colspan="4">—</td></tr>'}</tbody></table>
   <h4>تفاصيل الحالة</h4><div class="narr">${esc(c.details)||'—'}</div>
   <h4>الملاحظات</h4><div class="narr">${esc(c.notes)||'—'}</div>
-  <p class="hint">أُنشئت: ${new Date(c.createdAt).toLocaleString('ar-SA-u-ca-islamic-umalqura')} — آخر تعديل: ${new Date(c.updatedAt).toLocaleString('ar-SA-u-ca-islamic-umalqura')}</p>`;}
+  <p class="hint">سجّلها: ${esc(c.createdBy||'—')}${c.updatedBy&&c.updatedBy!==c.createdBy?` — آخر تعديل بواسطة: ${esc(c.updatedBy)}`:''}<br>أُنشئت: ${new Date(c.createdAt).toLocaleString('ar-SA-u-ca-islamic-umalqura')} — آخر تعديل: ${new Date(c.updatedAt).toLocaleString('ar-SA-u-ca-islamic-umalqura')}</p>`;}
 function openCase(c){$('#modalBody').innerHTML=caseHTML(c);
   $('#modalBtns').innerHTML='<button class="btn gold" id="mPrint">🖨️ طباعة / PDF</button><button class="btn blue" id="mEdit">تعديل</button><button class="btn sec" id="mClose">إغلاق</button>';
   $('#modal').classList.add('open');$('#mClose').onclick=closeModal;$('#mEdit').onclick=()=>{closeModal();loadCase(c);};
@@ -1191,6 +1295,7 @@ async function exportCompareExcel(){
 
 /* ================= الإعدادات ================= */
 function renderSettings(){
+  renderUsers();
   $('#sOrg').value=ORG.org||'';$('#sSub').value=ORG.sub||'';
   $('#listsBox').innerHTML=Object.keys(LIST_LABELS).map(k=>`<div class="card" style="margin:0"><h3>${LIST_LABELS[k]} <span class="badge">${LISTS[k].length}</span></h3>
     <div class="row"><input data-addin="${k}" placeholder="قيمة جديدة (أو عدة قيم مفصولة بفاصلة)" style="flex:1"><button class="btn sm" data-add="${k}">إضافة</button></div>
@@ -1199,7 +1304,7 @@ function renderSettings(){
   renderLog();renderStorage();
 }
 async function renderLog(){const l=(await DB.all('log')).slice(-100).reverse();
-  $('#logTbl tbody').innerHTML=l.map(x=>`<tr><td>${new Date(x.at).toLocaleString('ar-SA-u-ca-islamic-umalqura-nu-latn')}</td><td>${esc(x.action)}</td><td>${esc(x.caseNo||'')}</td></tr>`).join('')||'<tr><td colspan="3" class="hint">لا توجد عمليات</td></tr>';}
+  $('#logTbl tbody').innerHTML=l.map(x=>`<tr><td>${new Date(x.at).toLocaleString('ar-SA-u-ca-islamic-umalqura-nu-latn')}</td><td>${esc(x.action)}</td><td>${esc(x.caseNo||'')}</td><td dir="ltr">${esc(x.user||'')}</td></tr>`).join('')||'<tr><td colspan="4" class="hint">لا توجد عمليات</td></tr>';}
 async function renderStorage(){let t='';try{const p=navigator.storage&&await navigator.storage.persisted();t+=p?'✔ التخزين محمي (دائم) — لن يحذفه المتصفح تلقائيًا. ':'⚠ التخزين غير محمي بشكل دائم في هذا المتصفح — احرص على النسخ الاحتياطي. ';
   const e=navigator.storage&&await navigator.storage.estimate();if(e)t+=`المساحة المستخدمة: ${(e.usage/1048576).toFixed(2)} م.ب. `;}catch{}
   const lb=await getMeta('lastBackup',0);t+=`عدد الحالات: ${CASES.length}. آخر نسخة احتياطية: ${lb?new Date(lb).toLocaleString('ar-SA-u-ca-islamic-umalqura-nu-latn'):'لم تؤخذ بعد'}.`;$('#storageInfo').textContent=t;}
@@ -1221,7 +1326,7 @@ async function checkBackup(){if(SRV.on){$('#backupBanner').classList.add('hidden
   const show=CASES.length>0&&(!lb||days>7);$('#backupBanner').classList.toggle('hidden',!show);
   if(show)$('#backupMsg').textContent=lb?`⚠ مضى ${Math.floor(days)} يومًا على آخر نسخة احتياطية.`:'⚠ لم تؤخذ أي نسخة احتياطية حتى الآن — احمِ بياناتك.';}
 function applyOrg(){$('#hdrOrg').textContent=ORG.org||'قاعدة بيانات الحالات الأمنية';$('#hdrSub').textContent=ORG.org?(ORG.sub?ORG.sub+' — ':'')+'قاعدة بيانات الحالات الأمنية':'تسجيل الحالات والمقبوض عليهم والإحصائيات';
-  const i=$('#hdrLogo');if(ORG.logo){i.src=ORG.logo;i.classList.remove('hidden');}else i.classList.add('hidden');}
+  const i=$('#hdrLogo');i.src=ORG.logo||'lib/logo.png';i.classList.remove('hidden');}
 
 /* ================= التبويبات ================= */
 let curTab='form';
@@ -1269,6 +1374,103 @@ async function initServer(){
   if(srv&&srv.app==='SecurityCasesDB'&&Array.isArray(srv.cases)&&(srv.cases.length>0||local===0)){await replaceAll(srv);SRV.ready=true;SRV.last=srv.savedAt?new Date(srv.savedAt):new Date();setSync('ok');}
   else{SRV.ready=true;await pushNow();if(local)toast(`✔ تم إنشاء ملف البيانات ونقل ${local} حالة إليه`);}
 }
+/* ================= المستخدمون وتسجيل الدخول ================= */
+function sha256hex(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=new TextEncoder().encode(str),l=b.length,n=((l+9+63)>>6)<<6,m=new Uint8Array(n);m.set(b);m[l]=0x80;
+  const bits=l*8;for(let i=0;i<8;i++)m[n-1-i]=Math.floor(bits/Math.pow(2,8*i))&255;
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const w=new Uint32Array(64);
+  const r=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++)w[i]=(m[o+i*4]<<24)|(m[o+i*4+1]<<16)|(m[o+i*4+2]<<8)|m[o+i*4+3];
+    for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+    let [a,bb,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[i]+w[i])|0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;}
+    h=[(h[0]+a)|0,(h[1]+bb)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0];}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');}
+function passHash(pass,salt){let x=salt+':'+pass;for(let i=0;i<3000;i++)x=sha256hex(salt+x);return x;}
+const newSalt=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+let USERS=[],CUR=null,idleT=null,lgMode='login',lgFails=0,lgLockUntil=0;
+const IDLE_MIN=30;
+async function loadUsers(){USERS=await getMeta('users',[]);}
+async function saveUsers(){await setMeta('users',USERS);}
+function curName(){return CUR?(CUR.name||CUR.u):'';}
+function showLogin(mode){
+  lgMode=mode;$('#login').classList.remove('hidden');$('#lgLoading').classList.add('hidden');$('#lgForm').classList.remove('hidden');
+  const setup=mode==='setup';['#lgSetupNote','#lgNameWrap','#lgPass2Wrap'].forEach(s=>$(s).classList.toggle('hidden',!setup));
+  $('#lgBtn').textContent=setup?'إنشاء الحساب والدخول':'دخول';$('#lgErr').textContent='';$('#lgPass').value='';$('#lgPass2').value='';
+  setTimeout(()=>(setup?$('#lgName'):$('#lgUser')).focus(),50);}
+function lgError(msg){$('#lgErr').textContent=msg;const c=$('.lg-card');c.classList.remove('lg-shake');void c.offsetWidth;c.classList.add('lg-shake');}
+async function lgSubmit(e){
+  e.preventDefault();const u=$('#lgUser').value.trim().toLowerCase(),p=$('#lgPass').value;
+  if(Date.now()<lgLockUntil)return lgError(`محاولات كثيرة — انتظر ${Math.ceil((lgLockUntil-Date.now())/1000)} ثانية`);
+  if(!u||!p)return lgError('أدخل اسم المستخدم وكلمة المرور');
+  $('#lgBtn').disabled=true;await sleep(30);
+  try{
+    if(lgMode==='setup'){
+      if(!/^[a-z0-9._-]{3,40}$/.test(u))return lgError('اسم المستخدم: 3 أحرف إنجليزية أو أرقام على الأقل');
+      if(p.length<6)return lgError('كلمة المرور 6 أحرف على الأقل');
+      if(p!==$('#lgPass2').value)return lgError('تأكيد كلمة المرور غير مطابق');
+      const salt=newSalt();USERS=[{u,name:$('#lgName').value.trim()||u,role:'admin',salt,hash:passHash(p,salt),active:true,created:new Date().toISOString()}];
+      await saveUsers();return enterApp(USERS[0]);}
+    const usr=USERS.find(x=>x.u===u&&x.active!==false);
+    if(!usr||passHash(p,usr.salt)!==usr.hash){lgFails++;if(lgFails>=5){lgLockUntil=Date.now()+30000;lgFails=0;}
+      await DB.run(['log'],'readwrite',t=>t.objectStore('log').add({at:new Date().toISOString(),action:'محاولة دخول فاشلة',caseNo:'',user:u}));
+      return lgError('اسم المستخدم أو كلمة المرور غير صحيحة');}
+    lgFails=0;enterApp(usr);
+  }finally{$('#lgBtn').disabled=false;}}
+async function enterApp(usr){
+  CUR={u:usr.u,name:usr.name,role:usr.role};try{sessionStorage.setItem('scdb_session',usr.u);}catch{}
+  await DB.run(['log'],'readwrite',t=>t.objectStore('log').add({at:new Date().toISOString(),action:'تسجيل دخول',caseNo:'',user:usr.u}));
+  document.body.classList.toggle('role-user',usr.role!=='admin');
+  $('#userChip').innerHTML=`👤 ${esc(curName())}${usr.role==='admin'?' <span style="opacity:.7">(مدير)</span>':''} <button id="logoutBtn" title="تسجيل الخروج">خروج</button>`;
+  $('#logoutBtn').onclick=()=>logout('تم تسجيل الخروج');
+  if(usr.role!=='admin'&&curTab==='settings')showTab('form');
+  $('#login').classList.add('hidden');armIdle();
+  if(fMap)setTimeout(()=>fMap.invalidateSize(),100);}
+async function logout(msg){
+  if(CUR)await DB.run(['log'],'readwrite',t=>t.objectStore('log').add({at:new Date().toISOString(),action:'تسجيل خروج',caseNo:'',user:CUR.u}));
+  CUR=null;try{sessionStorage.removeItem('scdb_session');}catch{}closeModal();showLogin('login');if(msg)$('#lgErr').textContent=msg;}
+function armIdle(){clearTimeout(idleT);if(CUR)idleT=setTimeout(()=>logout(`تم قفل النظام تلقائيًا بعد ${IDLE_MIN} دقيقة دون استخدام`),IDLE_MIN*60000);}
+['click','keydown','mousemove','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(CUR)armIdle();},{passive:true}));
+async function authGate(){
+  if(!DB.db){$('#login').classList.add('hidden');return;}
+  await loadUsers();
+  $('#lgForm').addEventListener('submit',lgSubmit);
+  $('#lgEye').onclick=()=>{const i=$('#lgPass');i.type=i.type==='password'?'text':'password';};
+  ['#lgPass','#lgPass2'].forEach(s=>$(s).addEventListener('keyup',e=>$('#lgCaps').classList.toggle('hidden',!(e.getModifierState&&e.getModifierState('CapsLock')))));
+  if(!USERS.length)return showLogin('setup');
+  let su=null;try{su=sessionStorage.getItem('scdb_session');}catch{}
+  const usr=su&&USERS.find(x=>x.u===su&&x.active!==false);if(usr)return enterApp(usr);
+  showLogin('login');}
+function lgClock(){const t=todayH(),n=new Date();const el=$('#lgClock');if(el)el.textContent=`${HM[t.m-1]} ${t.d} ، ${t.y} هـ — ${pad(n.getHours())}:${pad(n.getMinutes())}`;}
+setInterval(lgClock,20000);
+
+/* إدارة المستخدمين (للمدير) */
+function renderUsers(){
+  const box=$('#usersBox');if(!box)return;
+  box.innerHTML=`<div class="tbl-wrap"><table class="t"><thead><tr><th>م</th><th>الاسم والرتبة</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+  ${USERS.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td dir="ltr">${esc(x.u)}</td><td>${x.role==='admin'?'مدير النظام':'مستخدم'}</td><td>${x.active===false?'<span style="color:#b42318">موقوف</span>':'فعّال'}</td>
+   <td style="white-space:nowrap"><button class="btn sm sec" data-upw="${i}">تغيير كلمة المرور</button> ${x.u!==CUR.u?`<button class="btn sm ${x.active===false?'blue':'red'}" data-uact="${i}">${x.active===false?'تفعيل':'إيقاف'}</button> <button class="btn sm red" data-udel="${i}">حذف</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;}
+async function addUser(){
+  const name=$('#nuName').value.trim(),u=$('#nuUser').value.trim().toLowerCase(),p=$('#nuPass').value,role=$('#nuRole').value;
+  if(!name)return toast('اكتب الاسم والرتبة',true);
+  if(!/^[a-z0-9._-]{3,40}$/.test(u))return toast('اسم المستخدم: 3 أحرف إنجليزية أو أرقام على الأقل',true);
+  if(USERS.some(x=>x.u===u))return toast('اسم المستخدم موجود مسبقًا',true);
+  if(p.length<6)return toast('كلمة المرور 6 أحرف على الأقل',true);
+  const salt=newSalt();USERS.push({u,name,role,salt,hash:passHash(p,salt),active:true,created:new Date().toISOString()});await saveUsers();
+  ['#nuName','#nuUser','#nuPass'].forEach(s=>$(s).value='');renderUsers();toast('✔ تمت إضافة المستخدم');}
+async function usersClick(e){
+  const t=e.target;let i;
+  if((i=t.dataset.upw)!==undefined){const x=USERS[+i];const p=prompt(`كلمة المرور الجديدة للمستخدم ${x.u} (6 أحرف على الأقل):`);if(p===null)return;if(p.length<6)return toast('كلمة المرور قصيرة',true);
+    x.salt=newSalt();x.hash=passHash(p,x.salt);await saveUsers();toast('✔ تم تغيير كلمة المرور');}
+  else if((i=t.dataset.uact)!==undefined){const x=USERS[+i];x.active=x.active===false;await saveUsers();renderUsers();}
+  else if((i=t.dataset.udel)!==undefined){const x=USERS[+i];if(!confirm(`حذف المستخدم ${x.name} (${x.u})؟`))return;USERS.splice(+i,1);await saveUsers();renderUsers();}}
+
 async function init(){
   const ua=navigator.userAgent;
   if(/FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|Snapchat|TikTok|; wv\)/i.test(ua))storageProblem('متصفح داخل تطبيق');
@@ -1279,7 +1481,7 @@ async function init(){
   await initServer();
   await loadAll();
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch{}
-  applyOrg();
+  applyOrg();lgClock();
   datePick=HijriPicker($('#cDateH'));datePick.onUpdate=r=>{$('#cDateG').value=r&&!r.error?fmtG(r.g):(r&&r.error?'⚠ تاريخ غير صحيح':'');};datePick.set(datePick.get().h);
   fFrom=HijriPicker($('#fFrom'),{empty:true,onChange:refreshView});fTo=HijriPicker($('#fTo'),{empty:true,onChange:refreshView});
   cA1=HijriPicker($('#cA1'),{empty:true,onChange:renderCompare});cA2=HijriPicker($('#cA2'),{empty:true,onChange:renderCompare});
@@ -1331,6 +1533,7 @@ async function init(){
     await setMeta('org',ORG);applyOrg();toast('✔ تم حفظ بيانات الجهة');};
   $('#delLogo').onclick=async()=>{ORG.logo='';await setMeta('org',ORG);applyOrg();toast('تمت إزالة الشعار');};
   $('#setCenter').onclick=async()=>{if(!fMap)return toast('الخريطة غير متاحة',true);const c=fMap.getCenter();CENTER={lat:c.lat,lng:c.lng,zoom:fMap.getZoom()};await setMeta('center',CENTER);toast('✔ تم اعتماد المركز الافتراضي للخريطة');};
+  $('#nuAdd').onclick=addUser;$('#usersBox').addEventListener('click',usersClick);
   $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value='';});
   $('#wipeAll').onclick=async()=>{const v=prompt('تحذير: سيتم حذف جميع الحالات نهائيًا.\nاكتب كلمة: حذف الكل');if(v!=='حذف الكل')return;
     if(CASES.length)await exportBackup();await DB.run(['cases','log'],'readwrite',t=>{t.objectStore('cases').clear();t.objectStore('log').add({at:new Date().toISOString(),action:'حذف جميع الحالات',caseNo:''});});
@@ -1338,7 +1541,7 @@ async function init(){
   window.addEventListener('storage',()=>{});
   checkBackup();
 }
-init().catch(e=>{console.error(e);alert('خطأ في تشغيل قاعدة البيانات: '+e.message);});
+init().then(authGate).catch(e=>{console.error(e);alert('خطأ في تشغيل قاعدة البيانات: '+e.message);});
 </script>
 </body>
 </html>
