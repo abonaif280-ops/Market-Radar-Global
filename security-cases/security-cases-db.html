@@ -6,7 +6,7 @@
 <title>قاعدة بيانات الحالات الأمنية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="lib/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--ink:#000;--muted:#262626;--line:#cfd6de;--pri:#0f5132;--pri2:#157a55;--soft:#e7f3ed;--acc:#a8842a;--danger:#b42318;--warn:#b54708;--blue:#1d5fa8}
 *{box-sizing:border-box}
@@ -120,6 +120,7 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 #heatMap{height:600px}
 #statsHeat{height:430px}
 #printHead{display:none}
+.map-msg{position:absolute;inset:auto 10px 10px 10px;z-index:900;background:rgba(255,255,255,.95);border:1px solid #f1a39b;color:#7a1109;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;direction:rtl;text-align:right;line-height:1.7}
 .sync{display:inline-block;margin-top:3px;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.15)}
 .sync:empty{display:none}.sync.ok{background:#d1fadf;color:#05603a}.sync.saving{background:#fef0c7;color:#93370d}.sync.err{background:#fee4e2;color:#b42318}.sync.local{background:rgba(255,255,255,.18);color:#fff}
 #printInfo{display:none}
@@ -497,10 +498,15 @@ nav#tabs i{font-style:normal}
 <div id="toast"></div>
 <div id="datalists"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<!-- المكتبات محلية داخل مجلد lib، وإن لم توجد تُحمّل من الإنترنت -->
+<script src="lib/leaflet.js"></script>
+<script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>')</script>
+<script src="lib/leaflet-heat.js"></script>
+<script>(window.L&&L.heatLayer)||document.write('<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"><\/script>')</script>
+<script src="lib/chart.umd.js"></script>
+<script>window.Chart||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>')</script>
+<script src="lib/exceljs.min.js"></script>
+<script>window.ExcelJS||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>')</script>
 <script>
 'use strict';
 /* ================= أدوات عامة ================= */
@@ -692,9 +698,32 @@ async function saveCase(){
 /* ================= الخرائط ================= */
 const MAPOK=()=>typeof L!=='undefined';
 if(typeof L!=='undefined'&&L.HeatLayer){const _rd=L.HeatLayer.prototype._redraw;L.HeatLayer.prototype._redraw=function(){if(!this._map||!this._canvas||!this._canvas.width||!this._canvas.height)return;return _rd.call(this);};}
-function addBase(map){const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
-  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
-  osm.addTo(map);L.control.layers({'خريطة الشوارع':osm,'قمر صناعي':sat}).addTo(map);}
+/* مزودو الخرائط — يتحول تلقائيًا للمزود التالي إذا كان المزود محجوبًا في الشبكة */
+const TILE_PROVIDERS=[
+  {name:'خريطة الشوارع (OpenStreetMap)',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',att:'© OpenStreetMap'},
+  {name:'خريطة الشوارع (Carto)',url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',att:'© OpenStreetMap © CARTO',sub:'abcd'},
+  {name:'خريطة الشوارع (Esri)',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',att:'Esri'},
+  {name:'خريطة الشوارع (OSM فرنسا)',url:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',att:'© OpenStreetMap France',sub:'abc'},
+  {name:'قمر صناعي (Esri)',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',att:'Esri'}];
+const TP_KEY='scdb_tileProvider';
+function tpGet(){try{return +localStorage.getItem(TP_KEY)||0;}catch{return 0;}}
+function tpSet(i){try{localStorage.setItem(TP_KEY,i);}catch{}}
+function mkTile(i){const p=TILE_PROVIDERS[i];return L.tileLayer(p.url,{maxZoom:19,attribution:p.att,subdomains:p.sub||'abc'});}
+function addBase(map){
+  const layers=TILE_PROVIDERS.map((_,i)=>mkTile(i)),ctl={};TILE_PROVIDERS.forEach((p,i)=>ctl[p.name]=layers[i]);
+  L.control.layers(ctl).addTo(map);
+  let cur=Math.min(tpGet(),TILE_PROVIDERS.length-1),tried=0;
+  const use=i=>{layers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));const l=layers[i];let ok=0,bad=0;
+    l.off('tileload tileerror');l.on('tileload',()=>{ok++;if(ok===1){tpSet(i);hideMapMsg(map);}});
+    l.on('tileerror',()=>{bad++;if(!ok&&bad===4){tried++;if(tried<TILE_PROVIDERS.length){const n=(i+1)%TILE_PROVIDERS.length;toast('⚠ مزود الخرائط محجوب — جارٍ التحويل إلى: '+TILE_PROVIDERS[n].name,true);use(n);}else showMapMsg(map);}});
+    l.addTo(map);cur=i;};
+  map.on('baselayerchange',e=>{const i=layers.indexOf(e.layer);if(i>=0)tpSet(i);});
+  use(cur);
+}
+function showMapMsg(map){let d=map.getContainer().querySelector('.map-msg');if(d)return;d=document.createElement('div');d.className='map-msg';
+  d.innerHTML='⛔ صور الخرائط محجوبة في هذه الشبكة (جميع المزودين).<br>يمكنك ما زلت تحديد الموقع بالنقر وتسجيل الإحداثي، وتظهر النقاط والتوزيع الحراري بدون خلفية.<br>للحل الدائم: اطلب من الدعم الفني السماح بأحد المواقع: tile.openstreetmap.org أو basemaps.cartocdn.com أو server.arcgisonline.com';
+  map.getContainer().appendChild(d);}
+function hideMapMsg(map){const d=map.getContainer().querySelector('.map-msg');if(d)d.remove();}
 function noMap(id){const el=document.getElementById(id);el.classList.add('nomap');el.innerHTML='تعذّر تحميل الخريطة (تحتاج اتصالًا بالإنترنت).<br>يمكنك إدخال الإحداثي يدويًا.';}
 function parseCoord(s){const m=String(s||'').replace(/[،؛]/g,',').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];if(Math.abs(a)>90||Math.abs(b)>180)return null;return[a,b];}
 function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
@@ -1072,7 +1101,7 @@ async function chartsSheet(wb,title,sub,specs){
   if(!i)ws.getCell(r,1).value='لا توجد بيانات كافية للرسوم';return ws;}
 async function xSave(wb,name){const buf=await wb.xlsx.writeBuffer();download(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);}
 function csvFallback(cs){const rows=[['م','رقم الحالة','التاريخ الهجري','التاريخ الميلادي','نوع الحالة','الفرقة','المقبوض عليهم','المضبوطات','الموقع','الإجراء'],...cs.map(c=>[c.serial,c.caseNo,c.dateH,c.dateG,c.caseType,c.squad,(c.persons||[]).map(p=>p.name).join(' / '),itemsTxt(c),c.label,c.action])];
-  download('﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'),'الحالات.csv','text/csv');toast('تم التصدير بصيغة CSV (مكتبة Excel غير متاحة — تحتاج إنترنت)');}
+  download('﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'),'cases.csv','text/csv');toast('تم التصدير بصيغة CSV (مكتبة Excel غير متاحة — تحتاج إنترنت)');}
 const memOf=c=>c.members&&c.members.length?c.members:['غير محدد'];
 const fstamp=()=>{const t=todayH();return`${t.y}-${pad(t.m)}-${pad(t.d)}`;};
 
@@ -1127,7 +1156,7 @@ async function exportExcel(){
     barSpec('المقبوض عليهم حسب الجنس',agg(ps,p=>p.gender),{type:'pie'}),
     barSpec('الحالات حسب يوم الأسبوع',WD.map(d=>({k:d,n:cs.filter(c=>wdOf(c.dateG)===d).length})),{ci:7,label:'عدد الحالات'}),
     barSpec('الحالات حسب فترة اليوم',agg(cs,c=>periodOf(c.time)).sort((a,b)=>a.k.localeCompare(b.k)),{ci:8,label:'عدد الحالات'})]);
-  await xSave(wb,`تقرير_الحالات_${fstamp()}.xlsx`);toast('✔ تم تصدير ملف Excel المنسّق');
+  await xSave(wb,`cases-report_${fstamp()}.xlsx`);toast('✔ تم تصدير ملف Excel المنسّق');
 }
 
 async function exportCompareExcel(){
@@ -1149,7 +1178,7 @@ async function exportCompareExcel(){
   r=xSection(ws,r,5,'كميات المضبوطات');const st=r;xTable(ws,r,hdr('الصنف (الوحدة)'),rowsOf(CMPDATA.q),{widths:W});colorChg(ws,st+1,CMPDATA.q.length);
   const dual=(title,rows)=>({title,type:'bar',labels:rows.slice(0,12).map(x=>x[0]),datasets:[{label:'الفترة (أ)',data:rows.slice(0,12).map(x=>x[1]),backgroundColor:'#15664d',borderRadius:4,maxBarThickness:34},{label:'الفترة (ب)',data:rows.slice(0,12).map(x=>x[2]),backgroundColor:'#1d5fa8',borderRadius:4,maxBarThickness:34}]});
   await chartsSheet(wb,'الرسوم البيانية — '+head,sub,[dual('المؤشرات الرئيسية',CMPDATA.kp.slice(0,6)),...Object.entries(CMPDATA.dims).map(([n,rows])=>dual('المقارنة حسب '+n,rows)),dual('كميات المضبوطات',CMPDATA.q)]);
-  await xSave(wb,`مقارنة_فترتين_${fstamp()}.xlsx`);toast('✔ تم تصدير المقارنة');
+  await xSave(wb,`compare-report_${fstamp()}.xlsx`);toast('✔ تم تصدير المقارنة');
 }
 
 /* ================= الإعدادات ================= */
@@ -1168,7 +1197,7 @@ async function renderStorage(){let t='';try{const p=navigator.storage&&await nav
   const lb=await getMeta('lastBackup',0);t+=`عدد الحالات: ${CASES.length}. آخر نسخة احتياطية: ${lb?new Date(lb).toLocaleString('ar-SA-u-ca-islamic-umalqura-nu-latn'):'لم تؤخذ بعد'}.`;$('#storageInfo').textContent=t;}
 async function exportBackup(){
   const data={app:'SecurityCasesDB',version:1,exportedAt:new Date().toISOString(),cases:await DB.all('cases'),lists:await DB.all('lists'),meta:await DB.all('meta'),log:await DB.all('log')};
-  const t=todayH();download(JSON.stringify(data),`نسخة_احتياطية_الحالات_${t.y}-${pad(t.m)}-${pad(t.d)}.json`,'application/json');
+  const t=todayH();download(JSON.stringify(data),`backup_${t.y}-${pad(t.m)}-${pad(t.d)}.json`,'application/json');
   await setMeta('lastBackup',Date.now());checkBackup();toast('✔ تم تصدير النسخة الاحتياطية ('+data.cases.length+' حالة)');if($('#tab-settings').classList.contains('active'))renderStorage();
 }
 async function importBackup(file){
@@ -1220,7 +1249,7 @@ async function pushNow(){if(!SRV.on)return;clearTimeout(SRV.timer);
   catch(e){setSync('err');toast('⚠ تعذّر الحفظ في ملف البيانات — تأكد أن نافذة التشغيل مفتوحة',true);}}
 function setSync(st){const el=$('#syncBadge');if(!el)return;el.className='sync '+st;
   el.textContent=st==='ok'?`🟢 متصل بملف البيانات — آخر حفظ ${SRV.last?pad(SRV.last.getHours())+':'+pad(SRV.last.getMinutes()):''}`:
-    st==='saving'?'🟡 جارٍ الحفظ في ملف البيانات...':st==='err'?'🔴 غير متصل بملف البيانات — أعد تشغيل البرنامج من «تشغيل.bat»':'⚪ وضع المتصفح فقط (بدون ملف بيانات)';}
+    st==='saving'?'🟡 جارٍ الحفظ في ملف البيانات...':st==='err'?'🔴 غير متصل بملف البيانات — أعد تشغيل البرنامج من Start.bat':'⚪ وضع المتصفح فقط (بدون ملف بيانات)';}
 window.addEventListener('beforeunload',e=>{if(SRV.on&&SRV.dirty){e.preventDefault();e.returnValue='';}});
 async function initServer(){
   const srv=await srvDetect();if(srv===false){setSync('local');return;}

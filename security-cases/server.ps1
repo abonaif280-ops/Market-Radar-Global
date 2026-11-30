@@ -74,6 +74,16 @@ while ($listener.IsListening) {
         elseif ($path -eq '/' -or $path -eq '/index.html' -or $path -eq '/security-cases-db.html') {
             Send $res ([System.IO.File]::ReadAllBytes($Html)) 'text/html; charset=utf-8'
         }
+        elseif ($path -match '^/lib/[A-Za-z0-9._/-]+$' -and $path -notmatch '\.\.') {
+            # local libraries (maps, charts, Excel) - no internet needed for them
+            $file = Join-Path $Root ($path.TrimStart('/').Replace('/', '\'))
+            if (Test-Path -LiteralPath $file -PathType Leaf) {
+                $ext = [System.IO.Path]::GetExtension($file).ToLower()
+                $type = switch ($ext) { '.js' {'application/javascript; charset=utf-8'} '.css' {'text/css; charset=utf-8'} '.png' {'image/png'} default {'application/octet-stream'} }
+                Send $res ([System.IO.File]::ReadAllBytes($file)) $type
+            }
+            else { Send $res ($Utf8.GetBytes('not found')) 'text/plain' 404 }
+        }
         else {
             Send $res ($Utf8.GetBytes('not found')) 'text/plain' 404
         }
