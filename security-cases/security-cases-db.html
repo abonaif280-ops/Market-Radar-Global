@@ -383,6 +383,11 @@ nav#tabs i{font-style:normal}
 
   <!-- ===== السجل ===== -->
   <section id="tab-list" class="tab">
+    <div class="card no-print">
+      <h2>🔍 البحث عن مقبوض عليه <span class="hint">(بالاسم أو جزء منه أو رقم الهوية — لا يتأثر بالهمزات والتاء المربوطة والياء)</span></h2>
+      <input id="pSearch" placeholder="مثال: محمد احمد  أو  2123456789" style="max-width:520px">
+      <div id="pResults" style="margin-top:10px"></div>
+    </div>
     <div class="card">
       <h2>📋 سجل الحالات <span class="badge" id="listCount"></span><span class="spacer"></span>
         <button class="btn sm blue no-print" onclick="exportExcel()">📗 تصدير Excel</button>
@@ -747,7 +752,7 @@ function filtered(F=getF()){return CASES.filter(c=>{
   if(F.type&&c.caseType!==F.type)return false;if(F.squad&&c.squad!==F.squad)return false;if(F.member&&!(c.members||[]).includes(F.member))return false;if(F.action&&c.action!==F.action)return false;
   if(F.label&&!(c.label||'').includes(F.label))return false;
   if((F.nat||F.gender||F.idType)&&!(c.persons||[]).some(p=>personMatch(p,F)))return false;
-  if(F.q){const t=[c.caseNo,c.caseType,c.squad,...(c.members||[]),c.action,c.label,c.details,c.notes,...(c.persons||[]).flatMap(p=>[p.name,p.idNo,p.nat]),...(c.items||[]).map(i=>i.name)].join(' ');if(!t.includes(F.q))return false;}
+  if(F.q){const t=[c.caseNo,c.caseType,c.squad,...(c.members||[]),c.action,c.label,c.details,c.notes,...(c.persons||[]).flatMap(p=>[p.name,p.idNo,p.nat]),...(c.items||[]).map(i=>i.name)].join(' ');const T=normAr(t);if(!normAr(F.q).split(" ").filter(Boolean).every(w=>T.includes(w)))return false;}
   return true;}).sort((a,b)=>(b.dateG||'').localeCompare(a.dateG||'')||(b.serial-a.serial));}
 function filterText(noDate){const F=getF(),p=[];
   if(!noDate)p.push(F.from||F.to?`الفترة: من ${F.from?isoToH(F.from)+' هـ':'البداية'} إلى ${F.to?isoToH(F.to)+' هـ':'تاريخه'}`:'الفترة: جميع الفترات');
@@ -763,6 +768,21 @@ function applyPreset(k){const t=todayH();fFrom.set(null);fTo.set(null);
 
 /* ================= السجل ================= */
 function itemsTxt(c){return(c.items||[]).map(i=>`${i.name||''} ${i.qty??''} ${i.unit||''}`.trim()).join('، ');}
+function normAr(s){return String(s??'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim().toLowerCase();}
+function personSearch(){
+  const q=normAr($('#pSearch').value),box=$('#pResults');
+  if(q.length<2){box.innerHTML=q?'<p class="hint">اكتب حرفين على الأقل.</p>':'';return;}
+  const words=q.split(' ').filter(Boolean),groups=new Map();
+  CASES.forEach(c=>(c.persons||[]).forEach(p=>{const t=normAr(p.name+' '+(p.idNo||''));if(!words.every(w=>t.includes(w)))return;
+    const key=p.idNo?'id:'+p.idNo:'n:'+normAr(p.name);const g=groups.get(key)||{p,cs:[]};if(!g.cs.includes(c))g.cs.push(c);groups.set(key,g);}));
+  const arr=[...groups.values()].sort((a,b)=>b.cs.length-a.cs.length||a.p.name.localeCompare(b.p.name,'ar'));
+  if(!arr.length){box.innerHTML='<p class="hint">لا يوجد مقبوض عليه مطابق.</p>';return;}
+  box.innerHTML=`<p class="hint">النتائج: ${arr.length} شخص${arr.length>200?' (يُعرض أول 200)':''}</p><div class="tbl-wrap"><table class="t" id="pResTbl"><thead><tr><th>م</th><th>الاسم</th><th>الجنسية</th><th>نوع الهوية</th><th>رقم الهوية</th><th>الجنس</th><th>عدد الحالات</th><th>الحالات (اضغط للعرض)</th></tr></thead><tbody>
+  ${arr.slice(0,200).map((g,i)=>`<tr><td>${i+1}</td><td><b>${esc(g.p.name)}</b></td><td>${esc(g.p.nat)}</td><td>${esc(g.p.idType)}</td><td dir="ltr">${esc(g.p.idNo)}</td><td>${esc(g.p.gender)}</td>
+    <td><b style="color:${g.cs.length>1?'#b42318':'inherit'}">${g.cs.length}${g.cs.length>1?' ⚠':''}</b></td>
+    <td style="text-align:right">${g.cs.sort((a,b)=>(b.dateG||'').localeCompare(a.dateG||'')).map(c=>`<button class="btn sm sec" data-cid="${c.id}" style="margin:2px">${esc(c.caseNo)} — ${esc(c.dateH)} — ${esc(c.caseType)}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function renderList(){
   const cs=filtered();$('#listCount').textContent=cs.length+' حالة';$('#listFilterTxt').textContent=filterText();
   const LIM=1000;
@@ -1248,6 +1268,8 @@ async function init(){
   $$('[data-preset]').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
   $('#fClear').onclick=()=>{fFrom.set(null);fTo.set(null);Object.keys(FSEL).forEach(id=>document.getElementById(id).value='');$('#fLabel').value='';$('#fQ').value='';refreshView();};
   ['hWeight','hRadius','hMarkers'].forEach(id=>document.getElementById(id).addEventListener('change',renderHeat));
+  let psd;$('#pSearch').addEventListener('input',()=>{clearTimeout(psd);psd=setTimeout(personSearch,250);});
+  $('#pResults').addEventListener('click',e=>{const b=e.target.closest('[data-cid]');if(!b)return;const c=CASES.find(x=>x.id===+b.dataset.cid);if(c)openCase(c);});
   $('#listTbl').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');const tr=e.target.closest('tr[data-id]');if(!tr)return;const c=CASES.find(x=>x.id===+tr.dataset.id);if(!c)return;
     const act=b?b.dataset.act:'view';
     if(act==='view')openCase(c);else if(act==='edit')loadCase(c);
