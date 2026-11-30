@@ -1395,7 +1395,7 @@ function sha256hex(str){
 function passHash(pass,salt){let x=salt+':'+pass;for(let i=0;i<3000;i++)x=sha256hex(salt+x);return x;}
 const newSalt=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
 let USERS=[],CUR=null,idleT=null,lgMode='login',lgFails=0,lgLockUntil=0;
-const IDLE_MIN=30;
+const IDLE_MIN=30,DEFAULT_PASS='123456';
 async function loadUsers(){USERS=await getMeta('users',[]);}
 async function saveUsers(){await setMeta('users',USERS);}
 function curName(){return CUR?(CUR.name||CUR.u):'';}
@@ -1427,8 +1427,9 @@ async function enterApp(usr){
   CUR={u:usr.u,name:usr.name,role:usr.role};try{sessionStorage.setItem('scdb_session',usr.u);}catch{}
   await DB.run(['log'],'readwrite',t=>t.objectStore('log').add({at:new Date().toISOString(),action:'تسجيل دخول',caseNo:'',user:usr.u}));
   document.body.classList.toggle('role-user',usr.role!=='admin');
-  $('#userChip').innerHTML=`👤 ${esc(curName())}${usr.role==='admin'?' <span style="opacity:.7">(مدير)</span>':''} <button id="logoutBtn" title="تسجيل الخروج">خروج</button>`;
-  $('#logoutBtn').onclick=()=>logout('تم تسجيل الخروج');
+  $('#userChip').innerHTML=`👤 ${esc(curName())}${usr.role==='admin'?' <span style="opacity:.7">(مدير)</span>':''} <button id="pwBtn" title="تغيير كلمة المرور">🔑 كلمة المرور</button> <button id="logoutBtn" title="تسجيل الخروج">خروج</button>`;
+  $('#logoutBtn').onclick=()=>logout('تم تسجيل الخروج');$('#pwBtn').onclick=changeMyPass;
+  if(passHash(DEFAULT_PASS,usr.salt)===usr.hash)setTimeout(()=>toast('⚠ تستخدم كلمة المرور المبدئية (123456) — غيّرها من زر «🔑 كلمة المرور» في الأعلى',true),600);
   if(usr.role!=='admin'&&curTab==='settings')showTab('form');
   $('#login').classList.add('hidden');armIdle();
   if(fMap)setTimeout(()=>fMap.invalidateSize(),100);}
@@ -1443,13 +1444,24 @@ async function authGate(){
   $('#lgForm').addEventListener('submit',lgSubmit);
   $('#lgEye').onclick=()=>{const i=$('#lgPass');i.type=i.type==='password'?'text':'password';};
   ['#lgPass','#lgPass2'].forEach(s=>$(s).addEventListener('keyup',e=>$('#lgCaps').classList.toggle('hidden',!(e.getModifierState&&e.getModifierState('CapsLock')))));
-  if(!USERS.length)return showLogin('setup');
+  if(!USERS.length){const salt=newSalt();USERS=[{u:'admin',name:'مدير النظام',role:'admin',salt,hash:passHash(DEFAULT_PASS,salt),active:true,created:new Date().toISOString()}];await saveUsers();}
   let su=null;try{su=sessionStorage.getItem('scdb_session');}catch{}
   const usr=su&&USERS.find(x=>x.u===su&&x.active!==false);if(usr)return enterApp(usr);
   showLogin('login');}
 function lgClock(){const t=todayH(),n=new Date();const el=$('#lgClock');if(el)el.textContent=`${HM[t.m-1]} ${t.d} ، ${t.y} هـ — ${pad(n.getHours())}:${pad(n.getMinutes())}`;}
 setInterval(lgClock,20000);
 
+async function changeMyPass(){
+  const x=USERS.find(u=>u.u===CUR.u);if(!x)return;
+  const old=prompt('كلمة المرور الحالية:');if(old===null)return;
+  if(passHash(old,x.salt)!==x.hash)return toast('كلمة المرور الحالية غير صحيحة',true);
+  const p1=prompt('كلمة المرور الجديدة (6 أحرف على الأقل):');if(p1===null)return;
+  if(p1.length<6)return toast('كلمة المرور قصيرة — 6 أحرف على الأقل',true);
+  if(p1===DEFAULT_PASS)return toast('اختر كلمة مرور غير المبدئية',true);
+  const p2=prompt('أعد كتابة كلمة المرور الجديدة:');if(p2!==p1)return toast('التأكيد غير مطابق',true);
+  x.salt=newSalt();x.hash=passHash(p1,x.salt);await saveUsers();
+  await DB.run(['log'],'readwrite',t=>t.objectStore('log').add({at:new Date().toISOString(),action:'تغيير كلمة المرور',caseNo:'',user:CUR.u}));
+  toast('✔ تم تغيير كلمة المرور');}
 /* إدارة المستخدمين (للمدير) */
 function renderUsers(){
   const box=$('#usersBox');if(!box)return;
