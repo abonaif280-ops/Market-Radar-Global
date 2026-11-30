@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>قاعدة بيانات الحالات الأمنية</title>
+<link rel="icon" href="app.ico">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="lib/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
@@ -360,7 +361,7 @@ nav#tabs i{font-style:normal}
     <div class="card">
       <h3>📍 الموقع</h3>
       <div class="grid g3" style="margin-bottom:10px">
-        <label class="f pos-rel">بحث عن مكان<input id="placeSearch" placeholder="اكتب اسم حي/شارع/معلم ثم Enter"><div id="placeRes" class="search-res hidden"></div></label>
+        <label class="f pos-rel">بحث عن مكان<input id="placeSearch" placeholder="اكتب اسم الحي ثم Enter"><div id="placeRes" class="search-res hidden"></div></label>
         <label class="f"><span>الإحداثي</span><input id="cCoord" placeholder="24.467200, 39.611100" dir="ltr"></label>
         <label class="f"><span>التسمية</span><input id="cLabel" list="dl-labels" placeholder="اسم الحي (يُعبّأ تلقائيًا عند اختيار الموقع)"></label>
       </div>
@@ -698,17 +699,6 @@ async function saveCase(){
 /* ================= الخرائط ================= */
 const MAPOK=()=>typeof L!=='undefined';
 if(typeof L!=='undefined'&&L.HeatLayer){const _rd=L.HeatLayer.prototype._redraw;L.HeatLayer.prototype._redraw=function(){if(!this._map||!this._canvas||!this._canvas.width||!this._canvas.height)return;return _rd.call(this);};}
-/* مزودو الخرائط — يتحول تلقائيًا للمزود التالي إذا كان المزود محجوبًا في الشبكة */
-const TILE_PROVIDERS=[
-  {name:'خريطة الشوارع (OpenStreetMap)',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',att:'© OpenStreetMap'},
-  {name:'خريطة الشوارع (Carto)',url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',att:'© OpenStreetMap © CARTO',sub:'abcd'},
-  {name:'خريطة الشوارع (Esri)',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',att:'Esri'},
-  {name:'خريطة الشوارع (OSM فرنسا)',url:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',att:'© OpenStreetMap France',sub:'abc'},
-  {name:'قمر صناعي (Esri)',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',att:'Esri'}];
-const TP_KEY='scdb_tileProvider';
-function tpGet(){try{return +localStorage.getItem(TP_KEY)||0;}catch{return 0;}}
-function tpSet(i){try{localStorage.setItem(TP_KEY,i);}catch{}}
-function mkTile(i){const p=TILE_PROVIDERS[i];return L.tileLayer(p.url,{maxZoom:19,attribution:p.att,subdomains:p.sub||'abc'});}
 /* ===== خريطة المدينة المنورة بدون إنترنت (lib/madinah-map.js من بيانات OpenStreetMap) ===== */
 const OFF=window.OFFLINE_MAP||null;
 const ROAD_STYLE={m:{color:'#e8902e',weight:5},t:{color:'#f0a64a',weight:4.5},p:{color:'#f7c55a',weight:4},s:{color:'#fbe08a',weight:3},r:{color:'#ffffff',weight:2}};
@@ -733,30 +723,12 @@ function offlineLayer(){
   g.on('remove',()=>{if(g._map&&g._z)g._map.off('zoomend',g._z);});
   g.options={attribution:OFF.att||'خريطة الأحياء (بدون إنترنت)'};g.getAttribution=()=>g.options.attribution;
   return g;}
-function addBase(map){
-  const layers=TILE_PROVIDERS.map((_,i)=>mkTile(i)),ctl={};TILE_PROVIDERS.forEach((p,i)=>ctl[p.name]=layers[i]);
-  const off=offlineLayer();if(off)ctl['🗺️ خريطة المدينة (بدون إنترنت)']=off;
-  if(off&&tpGet()===99){L.control.layers(ctl).addTo(map);off.addTo(map);map.on('baselayerchange',e=>{tpSet(e.layer===off?99:layers.indexOf(e.layer));});return;}
-  L.control.layers(ctl).addTo(map);
-  let cur=Math.min(tpGet(),TILE_PROVIDERS.length-1),tried=0;
-  let tmr=null;
-  const use=i=>{clearTimeout(tmr);layers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));const l=layers[i];let ok=0,bad=0,done=false;
-    const fail=()=>{if(done||ok)return;done=true;clearTimeout(tmr);tried++;
-      if(tried<TILE_PROVIDERS.length){const n=(i+1)%TILE_PROVIDERS.length;toast('⚠ مزود الخرائط لا يستجيب — التحويل إلى: '+TILE_PROVIDERS[n].name,true);use(n);}
-      else if(off){layers.forEach(x=>map.hasLayer(x)&&map.removeLayer(x));off.addTo(map);tpSet(99);toast('🗺️ الخرائط الخارجية محجوبة — تم التحويل لخريطة المدينة بدون إنترنت');}
-      else showMapMsg(map);};
-    l.off('tileload tileerror');l.on('tileload',()=>{ok++;if(ok===1){clearTimeout(tmr);tpSet(i);hideMapMsg(map);}});
-    l.on('tileerror',()=>{bad++;if(!ok&&bad>=4)fail();});
-    l.addTo(map);cur=i;
-    const arm=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(map.getSize().x>0&&!ok&&map.hasLayer(l))fail();else if(!ok&&map.hasLayer(l))arm();},5000);};arm();};
-  map.on('baselayerchange',e=>{clearTimeout(tmr);if(off&&e.layer===off){tpSet(99);return;}const i=layers.indexOf(e.layer);if(i>=0)tpSet(i);});
-  use(cur);
-}
+function addBase(map){const off=offlineLayer();if(off)off.addTo(map);else showMapMsg(map);}
 function showMapMsg(map){let d=map.getContainer().querySelector('.map-msg');if(d)return;d=document.createElement('div');d.className='map-msg';
-  d.innerHTML='⛔ صور الخرائط محجوبة في هذه الشبكة (جميع المزودين).<br>يمكنك ما زلت تحديد الموقع بالنقر وتسجيل الإحداثي، وتظهر النقاط والتوزيع الحراري بدون خلفية.<br>للحل الدائم: اطلب من الدعم الفني السماح بأحد المواقع: tile.openstreetmap.org أو basemaps.cartocdn.com أو server.arcgisonline.com';
+  d.innerHTML='⛔ ملف خريطة المدينة غير موجود (lib\\madinah-map.js). يمكنك تسجيل الإحداثي يدويًا.';
   map.getContainer().appendChild(d);}
 function hideMapMsg(map){const d=map.getContainer().querySelector('.map-msg');if(d)d.remove();}
-function noMap(id){const el=document.getElementById(id);el.classList.add('nomap');el.innerHTML='تعذّر تحميل الخريطة (تحتاج اتصالًا بالإنترنت).<br>يمكنك إدخال الإحداثي يدويًا.';}
+function noMap(id){const el=document.getElementById(id);el.classList.add('nomap');el.innerHTML='تعذّر تحميل مكتبة الخرائط (مجلد lib ناقص).<br>يمكنك إدخال الإحداثي يدويًا.';}
 function parseCoord(s){const m=String(s||'').replace(/[،؛]/g,',').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];if(Math.abs(a)>90||Math.abs(b)>180)return null;return[a,b];}
 function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function nearestKnown(lat,lng,maxM){let best=null,bd=maxM;CASES.forEach(c=>{if(c.label&&c.lat!=null&&c.id!==editingId){const d=dist(lat,lng,c.lat,c.lng);if(d<bd){bd=d;best=c.label;}}});return best;}
@@ -769,13 +741,7 @@ function offlineHood(lat,lng){if(!OFF)return null;
 async function reverseGeocode(lat,lng){
   const k=nearestKnown(lat,lng,150);if(k&&/^حي\s/.test(k))return{name:k,src:'حي مسجل سابقًا'};
   const oh=offlineHood(lat,lng);if(oh)return{name:oh,src:'خريطة الأحياء'};
-  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=ar`,{signal:ctl.signal});
-    const j=await r.json(),a=j.address||{};
-    let hay=a.neighbourhood||a.quarter||a.suburb||a.residential||a.city_district||a.district;
-    if(!hay){const r2=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14&accept-language=ar`,{signal:ctl.signal});const j2=await r2.json(),a2=j2.address||{};
-      hay=a2.neighbourhood||a2.quarter||a2.suburb||a2.city_district||(j2.addresstype==='suburb'||j2.addresstype==='neighbourhood'||j2.addresstype==='quarter'?j2.name:'');}
-    if(!hay)return null;hay=hayName(hay);return{name:hay,src:'من الخريطة'};}catch{return null;}
+  return null;
 }
 function initFormMap(){
   if(!MAPOK())return noMap('formMap');
@@ -797,10 +763,8 @@ async function placeSearch(){
   const nq=normAr(q).replace(/^حي /,'');
   const offRes=OFF?(OFF.hoods||[]).filter(h=>normAr(h[0]).includes(nq)).slice(0,8):[];
   const known=[...new Map(CASES.filter(c=>c.label&&c.lat!=null&&c.label.includes(q)).map(c=>[c.label,c])).values()].slice(0,5);
-  box.innerHTML='<div>⏳ جارٍ البحث...</div>';box.classList.remove('hidden');let res=[];
-  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar&countrycodes=sa&q=${encodeURIComponent(q)}`,{signal:ctl.signal});res=await r.json();}catch{}
-  const html=offRes.map(h=>`<div data-lat="${h[1]}" data-lng="${h[2]}" data-name="${esc(h[0])}">🏘️ ${esc(h[0])} <span class="hint">— ${esc(h[4]||'')}</span></div>`).join('')+known.map(c=>`<div data-lat="${c.lat}" data-lng="${c.lng}" data-name="${esc(c.label)}">📌 ${esc(c.label)} <span class="hint">(مسجل سابقًا)</span></div>`).join('')+
-    res.map(x=>`<div data-lat="${x.lat}" data-lng="${x.lon}" data-name="${esc(x.name||x.display_name.split(',')[0])}">🗺️ ${esc(x.display_name)}</div>`).join('');
+  box.classList.remove('hidden');
+  const html=offRes.map(h=>`<div data-lat="${h[1]}" data-lng="${h[2]}" data-name="${esc(h[0])}">🏘️ ${esc(h[0])} <span class="hint">— ${esc(h[4]||'')}</span></div>`).join('')+known.map(c=>`<div data-lat="${c.lat}" data-lng="${c.lng}" data-name="${esc(c.label)}">📌 ${esc(c.label)} <span class="hint">(مسجل سابقًا)</span></div>`).join('');
   box.innerHTML=html||'<div>لا توجد نتائج</div>';
 }
 
@@ -1297,7 +1261,7 @@ function setSync(st){const el=$('#syncBadge');if(!el)return;el.className='sync '
 window.addEventListener('beforeunload',e=>{if(SRV.on&&SRV.dirty){e.preventDefault();e.returnValue='';}});
 async function initServer(){
   const srv=await srvDetect();if(srv===false){setSync('local');return;}
-  SRV.on=true;const local=(await DB.all('cases')).length;
+  SRV.on=true;setInterval(()=>fetch('api/ping',{cache:'no-store'}).catch(()=>{}),20000);const local=(await DB.all('cases')).length;
   // هل في المتصفح تعديلات أحدث لم تُحفظ في الملف؟ (مثلًا بعد تعذّر الحفظ)
   const lastLocal=(await DB.all('log')).reduce((m,x)=>x.at>m?x.at:m,'');
   const localNewer=local>0&&(lsGet()||(srv&&srv.savedAt&&lastLocal>srv.savedAt));
