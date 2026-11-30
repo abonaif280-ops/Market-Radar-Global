@@ -1212,10 +1212,11 @@ async function srvDetect(){if(!/^https?:$/.test(location.protocol))return false;
 async function dumpAll(){return{app:'SecurityCasesDB',version:1,savedAt:new Date().toISOString(),cases:await DB.all('cases'),lists:await DB.all('lists'),
   meta:(await DB.all('meta')).filter(m=>m.key!=='probe'),log:await DB.all('log')};}
 function replaceAll(data){return DB.run(['cases','lists','meta','log'],'readwrite',t=>{['cases','lists','meta','log'].forEach(n=>{const st=t.objectStore(n);st.clear();(data[n]||[]).forEach(v=>st.put(v));});});}
-function scheduleSync(){if(!SRV.on||!SRV.ready)return;SRV.dirty=true;clearTimeout(SRV.timer);SRV.timer=setTimeout(pushNow,300);setSync('saving');}
+const LSP='scdb_pendingSync';const lsSet=v=>{try{v?localStorage.setItem(LSP,'1'):localStorage.removeItem(LSP);}catch{}};const lsGet=()=>{try{return localStorage.getItem(LSP)==='1';}catch{return false;}};
+function scheduleSync(){if(!SRV.on||!SRV.ready)return;SRV.dirty=true;lsSet(1);clearTimeout(SRV.timer);SRV.timer=setTimeout(pushNow,300);setSync('saving');}
 async function pushNow(){if(!SRV.on)return;clearTimeout(SRV.timer);
   try{const r=await fetch('api/data',{method:'PUT',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(await dumpAll())});
-    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||r.status);SRV.last=new Date();SRV.dirty=false;setSync('ok');}
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||r.status);SRV.last=new Date();SRV.dirty=false;lsSet(0);setSync('ok');}
   catch(e){setSync('err');toast('⚠ تعذّر الحفظ في ملف البيانات — تأكد أن نافذة التشغيل مفتوحة',true);}}
 function setSync(st){const el=$('#syncBadge');if(!el)return;el.className='sync '+st;
   el.textContent=st==='ok'?`🟢 متصل بملف البيانات — آخر حفظ ${SRV.last?pad(SRV.last.getHours())+':'+pad(SRV.last.getMinutes()):''}`:
@@ -1224,6 +1225,10 @@ window.addEventListener('beforeunload',e=>{if(SRV.on&&SRV.dirty){e.preventDefaul
 async function initServer(){
   const srv=await srvDetect();if(srv===false){setSync('local');return;}
   SRV.on=true;const local=(await DB.all('cases')).length;
+  // هل في المتصفح تعديلات أحدث لم تُحفظ في الملف؟ (مثلًا بعد تعذّر الحفظ)
+  const lastLocal=(await DB.all('log')).reduce((m,x)=>x.at>m?x.at:m,'');
+  const localNewer=local>0&&(lsGet()||(srv&&srv.savedAt&&lastLocal>srv.savedAt));
+  if(localNewer){SRV.ready=true;await pushNow();toast('✔ تم حفظ التعديلات غير المحفوظة في ملف البيانات');return;}
   if(srv&&srv.app==='SecurityCasesDB'&&Array.isArray(srv.cases)&&(srv.cases.length>0||local===0)){await replaceAll(srv);SRV.ready=true;SRV.last=srv.savedAt?new Date(srv.savedAt):new Date();setSync('ok');}
   else{SRV.ready=true;await pushNow();if(local)toast(`✔ تم إنشاء ملف البيانات ونقل ${local} حالة إليه`);}
 }

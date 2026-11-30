@@ -63,7 +63,10 @@ while ($listener.IsListening) {
             # safe write: temp file, then replace
             $tmp = "$Data.tmp"
             [System.IO.File]::WriteAllText($tmp, $body, $Utf8)
-            if (Test-Path -LiteralPath $Data) { [System.IO.File]::Replace($tmp, $Data, $null) }
+            if (Test-Path -LiteralPath $Data) {
+                # keep previous version as .bak (Windows PowerShell 5.1 cannot pass $null here)
+                [System.IO.File]::Replace($tmp, $Data, "$Data.bak")
+            }
             else { [System.IO.File]::Move($tmp, $Data) }
             Write-Host ('  saved ' + (Get-Date -Format 'HH:mm:ss'))
             Send $res ($Utf8.GetBytes('{"ok":true}')) 'application/json'
