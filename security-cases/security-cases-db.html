@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>قاعدة بيانات الحالات الأمنية</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="lib/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--ink:#000;--muted:#262626;--line:#cfd6de;--pri:#0f5132;--pri2:#157a55;--soft:#e7f3ed;--acc:#a8842a;--danger:#b42318;--warn:#b54708;--blue:#1d5fa8}
@@ -505,8 +504,6 @@ nav#tabs i{font-style:normal}
 <script>(window.L&&L.heatLayer)||document.write('<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"><\/script>')</script>
 <script src="lib/chart.umd.js"></script>
 <script>window.Chart||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>')</script>
-<script src="lib/exceljs.min.js"></script>
-<script>window.ExcelJS||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>')</script>
 <script>
 'use strict';
 /* ================= أدوات عامة ================= */
@@ -713,10 +710,14 @@ function addBase(map){
   const layers=TILE_PROVIDERS.map((_,i)=>mkTile(i)),ctl={};TILE_PROVIDERS.forEach((p,i)=>ctl[p.name]=layers[i]);
   L.control.layers(ctl).addTo(map);
   let cur=Math.min(tpGet(),TILE_PROVIDERS.length-1),tried=0;
-  const use=i=>{layers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));const l=layers[i];let ok=0,bad=0;
-    l.off('tileload tileerror');l.on('tileload',()=>{ok++;if(ok===1){tpSet(i);hideMapMsg(map);}});
-    l.on('tileerror',()=>{bad++;if(!ok&&bad===4){tried++;if(tried<TILE_PROVIDERS.length){const n=(i+1)%TILE_PROVIDERS.length;toast('⚠ مزود الخرائط محجوب — جارٍ التحويل إلى: '+TILE_PROVIDERS[n].name,true);use(n);}else showMapMsg(map);}});
-    l.addTo(map);cur=i;};
+  let tmr=null;
+  const use=i=>{clearTimeout(tmr);layers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));const l=layers[i];let ok=0,bad=0,done=false;
+    const fail=()=>{if(done||ok)return;done=true;clearTimeout(tmr);tried++;
+      if(tried<TILE_PROVIDERS.length){const n=(i+1)%TILE_PROVIDERS.length;toast('⚠ مزود الخرائط لا يستجيب — التحويل إلى: '+TILE_PROVIDERS[n].name,true);use(n);}else showMapMsg(map);};
+    l.off('tileload tileerror');l.on('tileload',()=>{ok++;if(ok===1){clearTimeout(tmr);tpSet(i);hideMapMsg(map);}});
+    l.on('tileerror',()=>{bad++;if(!ok&&bad>=4)fail();});
+    l.addTo(map);cur=i;
+    const arm=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(map.getSize().x>0&&!ok&&map.hasLayer(l))fail();else if(!ok&&map.hasLayer(l))arm();},5000);};arm();};
   map.on('baselayerchange',e=>{const i=layers.indexOf(e.layer);if(i>=0)tpSet(i);});
   use(cur);
 }
@@ -1099,6 +1100,10 @@ async function chartsSheet(wb,title,sub,specs){
   for(const sp of specs){if(!sp.labels.length)continue;const url=await chartImg(sp);if(!url)continue;
     const id=wb.addImage({base64:url,extension:'png'});ws.addImage(id,{tl:{col:(i%2)*8,row:r-1+Math.floor(i/2)*18},ext:{width:610,height:318}});i++;}
   if(!i)ws.getCell(r,1).value='لا توجد بيانات كافية للرسوم';return ws;}
+function loadScript(src){return new Promise(r=>{const e=document.createElement('script');e.src=src;e.onload=()=>r(true);e.onerror=()=>r(false);document.head.appendChild(e);});}
+async function needExcel(){if(window.ExcelJS)return true;toast('⏳ جارٍ تجهيز مكتبة Excel...');
+  if(await loadScript('lib/exceljs.min.js')&&window.ExcelJS)return true;
+  return(await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'))&&!!window.ExcelJS;}
 async function xSave(wb,name){const buf=await wb.xlsx.writeBuffer();download(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);}
 function csvFallback(cs){const rows=[['م','رقم الحالة','التاريخ الهجري','التاريخ الميلادي','نوع الحالة','الفرقة','المقبوض عليهم','المضبوطات','الموقع','الإجراء'],...cs.map(c=>[c.serial,c.caseNo,c.dateH,c.dateG,c.caseType,c.squad,(c.persons||[]).map(p=>p.name).join(' / '),itemsTxt(c),c.label,c.action])];
   download('﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'),'cases.csv','text/csv');toast('تم التصدير بصيغة CSV (مكتبة Excel غير متاحة — تحتاج إنترنت)');}
@@ -1107,7 +1112,7 @@ const fstamp=()=>{const t=todayH();return`${t.y}-${pad(t.m)}-${pad(t.d)}`;};
 
 async function exportExcel(){
   const cs=filtered(),F=getF();if(!cs.length)return toast('لا توجد بيانات للتصدير',true);
-  if(typeof ExcelJS==='undefined')return csvFallback(cs);
+  if(!(await needExcel()))return csvFallback(cs);
   toast('⏳ جارٍ إعداد ملف Excel المنسّق...');
   const wb=new ExcelJS.Workbook();wb.creator=ORG.org||'قاعدة بيانات الحالات الأمنية';wb.created=new Date();
   const scope=plain(reportRows('excel').find(r=>r[0]==='نطاق البيانات')[1]);const sub=`${scope}  |  ${plain(filterText())}`;
@@ -1160,7 +1165,7 @@ async function exportExcel(){
 }
 
 async function exportCompareExcel(){
-  if(!CMPDATA)return toast('حدّد الفترتين أولًا',true);if(typeof ExcelJS==='undefined')return toast('مكتبة Excel غير متاحة (تحتاج إنترنت)',true);
+  if(!CMPDATA)return toast('حدّد الفترتين أولًا',true);if(!(await needExcel()))return toast('تعذّر تحميل مكتبة Excel',true);
   toast('⏳ جارٍ إعداد ملف المقارنة...');
   const wb=new ExcelJS.Workbook();wb.creator=ORG.org||'قاعدة بيانات الحالات الأمنية';
   const head=(ORG.org?ORG.org+' — ':'')+'تقرير المقارنة بين فترتين',sub=`(أ) ${CMPDATA.lblA}   ↔   (ب) ${CMPDATA.lblB}  |  ${plain(filterText(true))}`;

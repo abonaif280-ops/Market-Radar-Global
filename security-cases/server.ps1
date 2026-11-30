@@ -27,10 +27,10 @@ Write-Host '  Keep this window open while you work. Close it to stop.' -Foregrou
 Write-Host ''
 Start-Process $Url
 
-function Send($res, [byte[]]$bytes, [string]$type, [int]$code = 200) {
+function Send($res, [byte[]]$bytes, [string]$type, [int]$code = 200, [string]$cache = 'no-store') {
     $res.StatusCode = $code
     $res.ContentType = $type
-    $res.Headers.Add('Cache-Control', 'no-store')
+    $res.Headers.Add('Cache-Control', $cache)
     $res.ContentLength64 = $bytes.Length
     $res.OutputStream.Write($bytes, 0, $bytes.Length)
 }
@@ -80,7 +80,7 @@ while ($listener.IsListening) {
             if (Test-Path -LiteralPath $file -PathType Leaf) {
                 $ext = [System.IO.Path]::GetExtension($file).ToLower()
                 $type = switch ($ext) { '.js' {'application/javascript; charset=utf-8'} '.css' {'text/css; charset=utf-8'} '.png' {'image/png'} default {'application/octet-stream'} }
-                Send $res ([System.IO.File]::ReadAllBytes($file)) $type
+                Send $res ([System.IO.File]::ReadAllBytes($file)) $type 200 'public, max-age=604800'
             }
             else { Send $res ($Utf8.GetBytes('not found')) 'text/plain' 404 }
         }
