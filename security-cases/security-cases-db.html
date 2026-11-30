@@ -119,6 +119,8 @@ table.kv td{padding:7px;border:1px solid var(--line)}
 #heatMap{height:600px}
 #statsHeat{height:430px}
 #printHead{display:none}
+.hood-lbl{background:none;border:0;white-space:nowrap;font:700 11px Tajawal,Tahoma,sans-serif;color:#5b4a2e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;transform:translate(-50%,-50%)}
+.hood-lbl.big{font-size:13px;color:#3d3220}
 .map-msg{position:absolute;inset:auto 10px 10px 10px;z-index:900;background:rgba(255,255,255,.95);border:1px solid #f1a39b;color:#7a1109;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;direction:rtl;text-align:right;line-height:1.7}
 .sync{display:inline-block;margin-top:3px;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.15)}
 .sync:empty{display:none}.sync.ok{background:#d1fadf;color:#05603a}.sync.saving{background:#fef0c7;color:#93370d}.sync.err{background:#fee4e2;color:#b42318}.sync.local{background:rgba(255,255,255,.18);color:#fff}
@@ -502,6 +504,7 @@ nav#tabs i{font-style:normal}
 <script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>')</script>
 <script src="lib/leaflet-heat.js"></script>
 <script>(window.L&&L.heatLayer)||document.write('<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"><\/script>')</script>
+<script src="lib/madinah-map.js"></script>
 <script src="lib/chart.umd.js"></script>
 <script>window.Chart||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>')</script>
 <script>
@@ -706,19 +709,47 @@ const TP_KEY='scdb_tileProvider';
 function tpGet(){try{return +localStorage.getItem(TP_KEY)||0;}catch{return 0;}}
 function tpSet(i){try{localStorage.setItem(TP_KEY,i);}catch{}}
 function mkTile(i){const p=TILE_PROVIDERS[i];return L.tileLayer(p.url,{maxZoom:19,attribution:p.att,subdomains:p.sub||'abc'});}
+/* ===== خريطة المدينة المنورة بدون إنترنت (lib/madinah-map.js من بيانات OpenStreetMap) ===== */
+const OFF=window.OFFLINE_MAP||null;
+const ROAD_STYLE={m:{color:'#e8902e',weight:5},t:{color:'#f0a64a',weight:4.5},p:{color:'#f7c55a',weight:4},s:{color:'#fbe08a',weight:3},r:{color:'#ffffff',weight:2}};
+function offlineLayer(){
+  if(!OFF)return null;const rend=L.canvas({padding:.3});const g=L.layerGroup();
+  const bg=L.rectangle(OFF.bbox,{renderer:rend,stroke:false,fillColor:'#f2efe6',fillOpacity:1,interactive:false});g.addLayer(bg);
+  const HF=['#f6efe0','#e9f2e4','#e6eef5','#f5e8ec','#efeaf6','#f3f1dc'];
+  if(OFF.region&&OFF.region.length)g.addLayer(L.polygon(OFF.region,{renderer:rend,color:'#7d8b7d',weight:2,fill:false,interactive:false}));
+  (OFF.polys||[]).forEach(([n,rings],i)=>g.addLayer(L.polygon(rings,{renderer:rend,color:'#8f9d8f',weight:1,fillColor:HF[i%HF.length],fillOpacity:.9,interactive:false})));
+  const roads={r:[],s:[],p:[],t:[],m:[]};(OFF.roads||[]).forEach(r=>(roads[r[0]]||roads.r).push(r));
+  const casing=[],lines=[];
+  ['r','s','p','t','m'].forEach(k=>roads[k].forEach(([c,n,pts])=>{const st=ROAD_STYLE[k];
+    casing.push(L.polyline(pts,{renderer:rend,color:'#b9b4a8',weight:st.weight+1.6,interactive:false,minZ:k==='r'?14:k==='s'?12:0}));
+    lines.push(L.polyline(pts,{renderer:rend,color:st.color,weight:st.weight,interactive:false,minZ:k==='r'?14:k==='s'?12:0}));}));
+  const roadsG=L.layerGroup();g.addLayer(roadsG);
+  const labels=L.layerGroup();g.addLayer(labels);
+  const hoodMarks=(OFF.hoods||[]).map(([n,lat,lng,lvl])=>L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'hood-lbl'+(lvl?' big':''),html:esc(n),iconSize:null})}));
+  const cityMarks=(OFF.cities||[]).map(([n,lat,lng])=>L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'hood-lbl big',html:'● '+esc(n),iconSize:null})}));
+  const refresh=map=>{const z=map.getZoom();roadsG.clearLayers();casing.concat(lines).forEach(l=>{if(z>=l.options.minZ)roadsG.addLayer(l);});
+    labels.clearLayers();if(z>=12)hoodMarks.forEach(m=>labels.addLayer(m));else if(z>=8)cityMarks.forEach(m=>labels.addLayer(m));};
+  g.on('add',e=>{const map=e.target._map||g._map;refresh(map);map.on('zoomend',g._z=()=>refresh(map));});
+  g.on('remove',()=>{if(g._map&&g._z)g._map.off('zoomend',g._z);});
+  g.options={attribution:OFF.att||'خريطة الأحياء (بدون إنترنت)'};g.getAttribution=()=>g.options.attribution;
+  return g;}
 function addBase(map){
   const layers=TILE_PROVIDERS.map((_,i)=>mkTile(i)),ctl={};TILE_PROVIDERS.forEach((p,i)=>ctl[p.name]=layers[i]);
+  const off=offlineLayer();if(off)ctl['🗺️ خريطة المدينة (بدون إنترنت)']=off;
+  if(off&&tpGet()===99){L.control.layers(ctl).addTo(map);off.addTo(map);map.on('baselayerchange',e=>{tpSet(e.layer===off?99:layers.indexOf(e.layer));});return;}
   L.control.layers(ctl).addTo(map);
   let cur=Math.min(tpGet(),TILE_PROVIDERS.length-1),tried=0;
   let tmr=null;
   const use=i=>{clearTimeout(tmr);layers.forEach(l=>map.hasLayer(l)&&map.removeLayer(l));const l=layers[i];let ok=0,bad=0,done=false;
     const fail=()=>{if(done||ok)return;done=true;clearTimeout(tmr);tried++;
-      if(tried<TILE_PROVIDERS.length){const n=(i+1)%TILE_PROVIDERS.length;toast('⚠ مزود الخرائط لا يستجيب — التحويل إلى: '+TILE_PROVIDERS[n].name,true);use(n);}else showMapMsg(map);};
+      if(tried<TILE_PROVIDERS.length){const n=(i+1)%TILE_PROVIDERS.length;toast('⚠ مزود الخرائط لا يستجيب — التحويل إلى: '+TILE_PROVIDERS[n].name,true);use(n);}
+      else if(off){layers.forEach(x=>map.hasLayer(x)&&map.removeLayer(x));off.addTo(map);tpSet(99);toast('🗺️ الخرائط الخارجية محجوبة — تم التحويل لخريطة المدينة بدون إنترنت');}
+      else showMapMsg(map);};
     l.off('tileload tileerror');l.on('tileload',()=>{ok++;if(ok===1){clearTimeout(tmr);tpSet(i);hideMapMsg(map);}});
     l.on('tileerror',()=>{bad++;if(!ok&&bad>=4)fail();});
     l.addTo(map);cur=i;
     const arm=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(map.getSize().x>0&&!ok&&map.hasLayer(l))fail();else if(!ok&&map.hasLayer(l))arm();},5000);};arm();};
-  map.on('baselayerchange',e=>{const i=layers.indexOf(e.layer);if(i>=0)tpSet(i);});
+  map.on('baselayerchange',e=>{clearTimeout(tmr);if(off&&e.layer===off){tpSet(99);return;}const i=layers.indexOf(e.layer);if(i>=0)tpSet(i);});
   use(cur);
 }
 function showMapMsg(map){let d=map.getContainer().querySelector('.map-msg');if(d)return;d=document.createElement('div');d.className='map-msg';
@@ -730,8 +761,14 @@ function parseCoord(s){const m=String(s||'').replace(/[،؛]/g,',').match(/(-?\d
 function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function nearestKnown(lat,lng,maxM){let best=null,bd=maxM;CASES.forEach(c=>{if(c.label&&c.lat!=null&&c.id!==editingId){const d=dist(lat,lng,c.lat,c.lng);if(d<bd){bd=d;best=c.label;}}});return best;}
 function hayName(n){n=String(n).trim();return /^(حي|حى)\s/.test(n)?n.replace(/^حى/,'حي'):'حي '+n;}
+function pip(lat,lng,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [yi,xi]=ring[i],[yj,xj]=ring[j];
+  if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))c=!c;}return c;}
+function offlineHood(lat,lng){if(!OFF)return null;
+  for(const [n,rings] of OFF.polys||[])if(rings.some(r=>pip(lat,lng,r)))return n;
+  let best=null,bd=1500;(OFF.hoods||[]).forEach(([n,a,b])=>{const d=dist(lat,lng,a,b);if(d<bd){bd=d;best=n;}});return best;}
 async function reverseGeocode(lat,lng){
   const k=nearestKnown(lat,lng,150);if(k&&/^حي\s/.test(k))return{name:k,src:'حي مسجل سابقًا'};
+  const oh=offlineHood(lat,lng);if(oh)return{name:oh,src:'خريطة الأحياء'};
   try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
     const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=ar`,{signal:ctl.signal});
     const j=await r.json(),a=j.address||{};
@@ -757,10 +794,12 @@ async function setFormLoc(lat,lng,lookup,center){
 }
 async function placeSearch(){
   const q=$('#placeSearch').value.trim(),box=$('#placeRes');if(!q)return;
+  const nq=normAr(q).replace(/^حي /,'');
+  const offRes=OFF?(OFF.hoods||[]).filter(h=>normAr(h[0]).includes(nq)).slice(0,8):[];
   const known=[...new Map(CASES.filter(c=>c.label&&c.lat!=null&&c.label.includes(q)).map(c=>[c.label,c])).values()].slice(0,5);
   box.innerHTML='<div>⏳ جارٍ البحث...</div>';box.classList.remove('hidden');let res=[];
-  try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar&countrycodes=sa&q=${encodeURIComponent(q)}`);res=await r.json();}catch{}
-  const html=known.map(c=>`<div data-lat="${c.lat}" data-lng="${c.lng}" data-name="${esc(c.label)}">📌 ${esc(c.label)} <span class="hint">(مسجل سابقًا)</span></div>`).join('')+
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),5000);const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar&countrycodes=sa&q=${encodeURIComponent(q)}`,{signal:ctl.signal});res=await r.json();}catch{}
+  const html=offRes.map(h=>`<div data-lat="${h[1]}" data-lng="${h[2]}" data-name="${esc(h[0])}">🏘️ ${esc(h[0])} <span class="hint">— ${esc(h[4]||'')}</span></div>`).join('')+known.map(c=>`<div data-lat="${c.lat}" data-lng="${c.lng}" data-name="${esc(c.label)}">📌 ${esc(c.label)} <span class="hint">(مسجل سابقًا)</span></div>`).join('')+
     res.map(x=>`<div data-lat="${x.lat}" data-lng="${x.lon}" data-name="${esc(x.name||x.display_name.split(',')[0])}">🗺️ ${esc(x.display_name)}</div>`).join('');
   box.innerHTML=html||'<div>لا توجد نتائج</div>';
 }
