@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>خريطة العمليات المشتركة</title>
+<meta name="claude:search" content="خريطة عمليات مشتركة لحظية: يظهر فيها موقع كل فرد من الفريق للمشرف، ويضيف الأفراد ملاحظات على الخريطة تظهر للجميع بلون وأيقونة حسب نوعها. واجهة داكنة بخريطة كاملة ولوحة جانبية للمتواجدين والملاحظات.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/*
+VOICE: غرفة عمليات هادئة وواضحة؛ معلومة واحدة في كل نظرة.
+IDEA: لوحة القيادة والسيطرة: خريطة كاملة ودبابيس ملونة حسب النوع.
+PICTURE: الخريطة نفسها تملأ الشاشة، والأفراد دوائر بالأحرف الأولى.
+COLOUR and TYPE: كحلي عميق للإطار، لون لكل نوع ملاحظة؛ IBM Plex Sans Arabic.
+LAYOUT: شريط علوي، لوحة جانبية يمين، أزرار عائمة؛ على الجوال لوحة سفلية.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0d151c);--panel:light-dark(#ffffff,#131e27);--line:light-dark(#dde3e9,#223140);--ink:light-dark(#0f1a22,#e8eef3);--mute:light-dark(#5b6b78,#8a9bab);--brand:#0e5a4f;--accent:#1fa37a;--danger:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--brand);color:#fff;z-index:1000}
+.top h1{font-size:17px;margin:0;font-weight:700;white-space:nowrap}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#ffffff22;font-size:13px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#7CFFB2}
+.pill.demo .dot{background:#ffd166}
+.pill.off .dot{background:#ff8a8a}
+.me{border:0;background:#ffffff1a;color:#fff;border-radius:10px;padding:6px 10px;min-height:40px}
+#map{position:fixed;top:56px;bottom:0;right:360px;left:0;background:#cfd8dc}
+.side{position:fixed;top:56px;bottom:0;right:0;width:360px;background:var(--panel);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;z-index:900}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:12px 6px;min-height:48px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-color:var(--accent)}
+.tabs b{display:inline-block;min-width:22px;padding:0 6px;margin-inline-start:6px;border-radius:99px;background:var(--line);font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;border-radius:99px;padding:4px 10px;font-size:13px;min-height:34px}
+.chip i{width:10px;height:10px;border-radius:50%}
+.chip.offf{opacity:.4}
+.list{flex:1;overflow:auto;padding:6px 0}
+.item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;border:0;background:none;padding:10px 14px;border-bottom:1px solid var(--line)}
+.item:hover{background:light-dark(#f1f5f8,#182633)}
+.item .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+.item .t{font-weight:600}
+.item .s{color:var(--mute);font-size:13px}
+.item.done{opacity:.55}
+.empty{padding:28px 18px;color:var(--mute);text-align:center}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--line);margin-inline-start:6px;white-space:nowrap}
+.tag.urg{background:var(--danger);color:#fff}
+.tag.imp{background:#f5a524;color:#111}
+.fab{position:fixed;left:16px;bottom:22px;display:flex;flex-direction:column;gap:10px;z-index:950}
+.fab button{border:0;border-radius:14px;min-height:50px;padding:0 18px;font-weight:700;box-shadow:0 6px 18px #0004;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.fab .add{background:var(--accent);color:#fff}
+.fab .loc{background:var(--panel);color:var(--ink)}
+.fab .lst{display:none;background:var(--panel);color:var(--ink)}
+.hint{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#111c;color:#fff;padding:10px 16px;border-radius:12px;z-index:1100;display:none;font-weight:600}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
+.modal.on{display:flex}
+.card{background:var(--panel);border-radius:16px;width:100%;max-width:420px;padding:22px;max-height:92vh;overflow:auto}
+.card h2{margin:0 0 4px;font-size:22px}
+.card p{margin:0 0 14px;color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:6px 10px;font-weight:600}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.types button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:6px 10px;text-align:start}
+.types button.on{border-width:2px}
+.types i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
+.row{display:flex;gap:8px;margin-top:18px}
+.btn{flex:1;border:0;border-radius:12px;min-height:48px;font-weight:700;background:var(--accent);color:#fff}
+.btn.ghost{background:var(--line);color:var(--ink)}
+.btn.red{background:var(--danger)}
+.err{color:var(--danger);font-size:14px;margin-top:8px;min-height:1em}
+.toast{position:fixed;top:70px;right:50%;transform:translateX(50%);background:var(--danger);color:#fff;padding:12px 18px;border-radius:12px;z-index:3000;font-weight:600;box-shadow:0 8px 24px #0005;display:none;max-width:90vw}
+.mk{position:relative}
+.mk svg{display:block;filter:drop-shadow(0 3px 3px #0006)}
+.mk.urg::after{content:"";position:absolute;left:50%;top:15px;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid var(--danger);animation:pl 1.6s infinite}
+@keyframes pl{from{transform:scale(.6);opacity:1}to{transform:scale(1.8);opacity:0}}
+.pr{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;border:3px solid #fff;box-shadow:0 2px 8px #0007}
+.pr.self{outline:3px solid #ffd166}
+.pr.stale{filter:grayscale(1);opacity:.7}
+.leaflet-popup-content{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;direction:rtl;text-align:right;min-width:210px;margin:12px 14px}
+.pp b{font-size:15px}.pp .m{color:#5b6b78;font-size:13px}
+.pp .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pp .a button,.pp .a a{border:0;border-radius:8px;padding:6px 10px;background:#e8eef3;color:#0f1a22;font:600 13px "IBM Plex Sans Arabic",sans-serif;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.mk.urg::after{animation:none}}
+@media(max-width:760px){
+ #map{right:0}
+ .side{top:auto;height:58vh;width:auto;left:0;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(100%);transition:transform .25s}
+ .side.open{transform:none;box-shadow:0 -10px 30px #0005}
+ .fab .lst{display:flex}
+ .top h1{font-size:15px}
+ .top .pill span{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>خريطة العمليات المشتركة</h1>
+ <span class="pill demo" id="mode"><i class="dot"></i><span id="modeTx">جارٍ التحميل…</span></span>
+ <div class="sp"></div>
+ <button class="me" id="meBtn" type="button">—</button>
+</header>
+<div id="map" aria-label="الخريطة"></div>
+<aside class="side" id="side">
+ <div class="tabs">
+  <button type="button" id="tabN" class="on">الملاحظات<b id="cN">0</b></button>
+  <button type="button" id="tabM">المتواجدون<b id="cM">0</b></button>
+ </div>
+ <div class="filters" id="filters"></div>
+ <div class="list" id="list"></div>
+</aside>
+<div class="fab">
+ <button type="button" class="add" id="addBtn">+ إضافة ملاحظة</button>
+ <button type="button" class="loc" id="locBtn">موقعي</button>
+ <button type="button" class="lst" id="lstBtn">القائمة</button>
+</div>
+<div class="hint" id="hint">اضغط على الخريطة لتحديد موقع الملاحظة</div>
+<div class="toast" id="toast" role="alert"></div>
+
+<div class="modal" id="joinM"><form class="card" id="joinF">
+ <h2>الدخول للخريطة</h2>
+ <p>أدخل بياناتك مرة واحدة، وتُحفظ على هذا الجهاز.</p>
+ <label for="jName">الاسم والرتبة</label><input id="jName" required maxlength="40" placeholder="مثال: ملازم أول سالم">
+ <label for="jSite">الموقع المكلّف به</label><input id="jSite" required maxlength="40" placeholder="مثال: البوابة 25">
+ <label for="jRoom">رمز الفريق</label><input id="jRoom" required maxlength="30" autocomplete="off">
+ <label>الصلاحية</label>
+ <div class="seg" id="jRole"><button type="button" data-v="member" class="on">فرد</button><button type="button" data-v="sup">مشرف</button></div>
+ <div id="pinBox" hidden><label for="jPin">رمز المشرف</label><input id="jPin" type="password" maxlength="30" autocomplete="off"></div>
+ <div class="err" id="jErr"></div>
+ <div class="row"><button class="btn" type="submit">دخول</button></div>
+</form></div>
+
+<div class="modal" id="noteM"><form class="card" id="noteF">
+ <h2>ملاحظة جديدة</h2>
+ <p id="nLoc">—</p>
+ <label>النوع</label><div class="types" id="nTypes"></div>
+ <label>الأولوية</label>
+ <div class="seg" id="nPri"><button type="button" data-v="n" class="on">عادي</button><button type="button" data-v="i">مهم</button><button type="button" data-v="u">عاجل</button></div>
+ <label for="nTx">الوصف</label><textarea id="nTx" maxlength="400" required placeholder="اكتب الملاحظة باختصار"></textarea>
+ <div class="err" id="nErr"></div>
+ <div class="row"><button class="btn" type="submit">نشر على الخريطة</button><button class="btn ghost" type="button" id="nCancel">إلغاء</button></div>
+</form></div>
+
+<div class="modal" id="meM"><div class="card">
+ <h2 id="meName">—</h2><p id="meInfo">—</p>
+ <p id="gpsInfo">—</p>
+ <div class="row"><button class="btn ghost" type="button" id="manualBtn">تحديد موقعي يدويًا</button></div>
+ <div class="row"><button class="btn red" type="button" id="outBtn">خروج</button><button class="btn ghost" type="button" id="meClose">إغلاق</button></div>
+</div></div>
+
+<script src="config.js" onerror="window.OPSMAP_FIREBASE=null"></script>
+<script>if(window.OPSMAP_FIREBASE){for(const f of ['app','auth','firestore'])document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+f+'-compat.js"><\/script>')}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const TYPES=[
+ {k:'sec',n:'بلاغ أمني',c:'#e5484d',p:'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z'},
+ {k:'crowd',n:'ازدحام / تكدّس',c:'#f5a524',p:'M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm8 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6zm12 0c0-2-.6-3.8-1.7-5.2.9-.5 2-.8 3.7-.8 3.3 0 6 2.7 6 6z'},
+ {k:'traffic',n:'حادث / مرور',c:'#8b5cf6',p:'M5 16l1.5-6h11l1.5 6v4h-2v-2H7v2H5zm2.5-1a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z'},
+ {k:'med',n:'حالة إسعافية',c:'#06b6d4',p:'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z'},
+ {k:'svc',n:'عطل / خدمات',c:'#64748b',p:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'},
+ {k:'info',n:'ملاحظة عامة',c:'#3b82f6',p:'M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20z'}
+];
+const TY=Object.fromEntries(TYPES.map(t=>[t.k,t]));
+const PRI={n:'عادي',i:'مهم',u:'عاجل'};
+const CENTER=[24.4672,39.6111];
+const STALE=3*60*1000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000|0);if(s<60)return 'الآن';if(s<3600)return 'قبل '+(s/60|0)+' د';if(s<86400)return 'قبل '+(s/3600|0)+' س';return new Date(t).toLocaleDateString('ar-SA')};
+const ini=n=>String(n||'?').trim().split(/\s+/).slice(-2).map(w=>w[0]).join('');
+const hue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 55% 40%)`};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let me=ls.get('opsmap-me');
+let store=null,members={},notes={},tab='notes',hidden=new Set(),picking=false,pickLL=null,myPos=null,watchId=null,lastSent=0,firstNotes=true;
+
+/* ---------- الخريطة ---------- */
+const map=L.map('map',{zoomControl:false}).setView(CENTER,15);
+L.control.zoom({position:'topleft'}).addTo(map);
+const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
+street.addTo(map);
+L.control.layers({'خريطة الشوارع':street,'صور جوية':sat},null,{position:'topleft'}).addTo(map);
+const noteLayer=L.layerGroup().addTo(map),memLayer=L.layerGroup().addTo(map);
+const noteMk={},memMk={};
+
+const pinSvg=(t,done)=>`<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 0C6.7 0 0 6.6 0 14.8 0 25.9 15 40 15 40s15-14.1 15-25.2C30 6.6 23.3 0 15 0z" fill="${done?'#9aa7b2':t.c}" stroke="#fff" stroke-width="2"/><g transform="translate(6 5.5) scale(.75)"><path d="${t.p}" fill="#fff"/></g></svg>`;
+const noteIcon=n=>{const t=TY[n.type]||TY.info;return L.divIcon({className:'',html:`<div class="mk ${n.pri==='u'&&!n.done?'urg':''}">${pinSvg(t,n.done)}</div>`,iconSize:[30,40],iconAnchor:[15,40],popupAnchor:[0,-36]})};
+const memIcon=m=>L.divIcon({className:'',html:`<div class="pr ${m.uid===me?.uid?'self':''} ${Date.now()-m.ts>STALE?'stale':''}" style="background:${hue(m.site)}">${esc(ini(m.name))}</div>`,iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-18]});
+
+function notePopup(n){
+ const t=TY[n.type]||TY.info,mine=n.uid===me?.uid,sup=me?.role==='sup';
+ return `<div class="pp"><b style="color:${t.c}">${esc(t.n)}</b><span class="tag ${n.pri==='u'?'urg':n.pri==='i'?'imp':''}">${esc(PRI[n.pri]||'عادي')}</span>${n.done?'<span class="tag">تمت المعالجة</span>':''}
+ <div style="margin:6px 0">${esc(n.text)}</div>
+ <div class="m">${esc(n.name)} · ${esc(n.site)} · ${esc(ago(n.ts))}</div>
+ <div class="a">${(sup||mine)&&!n.done?`<button data-act="done" data-id="${esc(n.id)}">تمت المعالجة</button>`:''}${sup||mine?`<button data-act="del" data-id="${esc(n.id)}">حذف</button>`:''}<a href="https://www.google.com/maps?q=${+n.lat},${+n.lng}" target="_blank" rel="noopener">قوقل ماب</a></div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!store)return;const id=b.dataset.id;
+ if(b.dataset.act==='done')store.updateNote(id,{done:true,doneBy:me.name,doneTs:Date.now()}).catch(fail);
+ if(b.dataset.act==='del'){if(b.dataset.sure){store.deleteNote(id).catch(fail);map.closePopup()}else{b.dataset.sure=1;b.textContent='تأكيد الحذف'}}});
+
+function drawNotes(){
+ for(const id in noteMk)if(!notes[id]){noteLayer.removeLayer(noteMk[id]);delete noteMk[id]}
+ for(const n of Object.values(notes)){
+  const show=!hidden.has(n.type);
+  if(!noteMk[n.id])noteMk[n.id]=L.marker([n.lat,n.lng]);
+  const mk=noteMk[n.id];mk.setLatLng([n.lat,n.lng]).setIcon(noteIcon(n));
+  if(mk.isPopupOpen())mk.setPopupContent(notePopup(n));else mk.bindPopup(()=>notePopup(notes[n.id]||n));
+  if(show)noteLayer.addLayer(mk);else noteLayer.removeLayer(mk);
+ }
+ $('cN').textContent=Object.values(notes).filter(n=>!n.done).length;
+ if(tab==='notes')drawList();
+}
+function drawMembers(){
+ const all={...members};
+ if(me&&myPos)all[me.uid]={uid:me.uid,name:me.name,site:me.site,lat:myPos.lat,lng:myPos.lng,acc:myPos.acc,ts:myPos.ts};
+ for(const id in memMk)if(!all[id]){memLayer.removeLayer(memMk[id]);delete memMk[id]}
+ for(const m of Object.values(all)){
+  if(m.lat==null)continue;
+  if(!memMk[m.uid])memMk[m.uid]=L.marker([m.lat,m.lng],{zIndexOffset:500}).addTo(memLayer);
+  memMk[m.uid].setLatLng([m.lat,m.lng]).setIcon(memIcon(m)).bindPopup(`<div class="pp"><b>${esc(m.name)}</b><div class="m">${esc(m.site)} · آخر تحديث ${esc(ago(m.ts))}${m.acc?' · دقة '+Math.round(m.acc)+' م':''}</div><div class="a"><a href="https://www.google.com/maps?q=${+m.lat},${+m.lng}" target="_blank" rel="noopener">قوقل ماب</a></div></div>`);
+ }
+ $('cM').textContent=Object.values(all).filter(m=>Date.now()-m.ts<STALE).length;
+ if(tab==='mem')drawList();
+}
+
+/* ---------- القائمة الجانبية ---------- */
+function drawFilters(){
+ $('filters').innerHTML=tab==='notes'?TYPES.map(t=>`<button type="button" class="chip ${hidden.has(t.k)?'offf':''}" data-f="${t.k}"><i style="background:${t.c}"></i>${t.n}</button>`).join(''):`<span class="chip" style="border:0">الأخضر محدَّث، والرمادي لم يتحدّث منذ ٣ دقائق</span>`;
+}
+$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const k=b.dataset.f;hidden.has(k)?hidden.delete(k):hidden.add(k);drawFilters();drawNotes()};
+function drawList(){
+ const L_=$('list');
+ if(tab==='notes'){
+  const arr=Object.values(notes).filter(n=>!hidden.has(n.type)).sort((a,b)=>(a.done-b.done)||((b.pri==='u')-(a.pri==='u'))||b.ts-a.ts);
+  L_.innerHTML=arr.length?arr.map(n=>{const t=TY[n.type]||TY.info;return `<button type="button" class="item ${n.done?'done':''}" data-go="n:${esc(n.id)}"><span class="ic" style="background:${n.done?'#9aa7b2':t.c}"><svg width="18" height="18" viewBox="0 0 24 24"><path d="${t.p}" fill="#fff"/></svg></span><span><span class="t">${esc(t.n)}</span>${n.pri!=='n'?`<span class="tag ${n.pri==='u'?'urg':'imp'}">${esc(PRI[n.pri])}</span>`:''}${n.done?'<span class="tag">تمت المعالجة</span>':''}<br>${esc(n.text)}<br><span class="s">${esc(n.name)} · ${esc(n.site)} · ${esc(ago(n.ts))}</span></span></button>`}).join(''):'<div class="empty">لا توجد ملاحظات بعد. اضغط «إضافة ملاحظة» لإضافة أول نقطة.</div>';
+ }else{
+  if(me?.role!=='sup'){L_.innerHTML='<div class="empty">مواقع المتواجدين تظهر للمشرف فقط. موقعك يُرسَل للمشرف تلقائيًا.</div>';return}
+  const all=Object.values(members).filter(m=>m.lat!=null).sort((a,b)=>b.ts-a.ts);
+  L_.innerHTML=all.length?all.map(m=>`<button type="button" class="item" data-go="m:${esc(m.uid)}"><span class="ic" style="background:${hue(m.site)};${Date.now()-m.ts>STALE?'filter:grayscale(1)':''}">${esc(ini(m.name))}</span><span><span class="t">${esc(m.name)}</span><br><span class="s">${esc(m.site)} · ${esc(ago(m.ts))}</span></span></button>`).join(''):'<div class="empty">لم يرسل أحد موقعه بعد.</div>';
+ }
+}
+$('list').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const[k,id]=b.dataset.go.split(/:(.*)/);const mk=k==='n'?noteMk[id]:memMk[id];if(mk){map.flyTo(mk.getLatLng(),17);setTimeout(()=>mk.openPopup(),400)}$('side').classList.remove('open')};
+const setTab=t=>{tab=t;$('tabN').classList.toggle('on',t==='notes');$('tabM').classList.toggle('on',t==='mem');drawFilters();drawList()};
+$('tabN').onclick=()=>setTab('notes');$('tabM').onclick=()=>setTab('mem');
+$('lstBtn').onclick=()=>$('side').classList.toggle('open');
+
+/* ---------- الموقع (GPS) ---------- */
+function sendPos(p,force){
+ myPos=p;drawMembers();
+ if(!store||(!force&&Date.now()-lastSent<8000))return;
+ lastSent=Date.now();
+ store.upsertMe({uid:me.uid,name:me.name,site:me.site,role:me.role,lat:p.lat,lng:p.lng,acc:p.acc||0,ts:p.ts}).catch(fail);
+}
+function startGps(){
+ if(!navigator.geolocation){$('gpsInfo').textContent='الجهاز لا يدعم تحديد الموقع. استخدم التحديد اليدوي.';return}
+ if(watchId!=null)navigator.geolocation.clearWatch(watchId);
+ let first=true;
+ watchId=navigator.geolocation.watchPosition(g=>{
+  sendPos({lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy,ts:Date.now()},first);
+  if(first){map.setView([g.coords.latitude,g.coords.longitude],16);first=false}
+  $('gpsInfo').textContent='الموقع يُرسَل تلقائيًا (دقة '+Math.round(g.coords.accuracy)+' م).';
+ },err=>{$('gpsInfo').textContent='تعذّر الوصول للموقع: اسمح للمتصفح بالموقع، أو استخدم التحديد اليدوي.';toast('لم يُسمح بالموقع. يمكنك تحديده يدويًا من زر اسمك.',true)},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+$('locBtn').onclick=()=>{if(myPos)map.flyTo([myPos.lat,myPos.lng],17);else startGps()};
+setInterval(()=>{if(myPos&&Date.now()-lastSent>60000)sendPos({...myPos,ts:Date.now()},true);drawMembers()},30000);
+
+/* ---------- إضافة ملاحظة ---------- */
+let nType='sec',nPri='n',manual=false;
+$('nTypes').innerHTML=TYPES.map(t=>`<button type="button" data-v="${t.k}" style="--c:${t.c}"><i style="background:${t.c}"><svg width="14" height="14" viewBox="0 0 24 24"><path d="${t.p}" fill="#fff"/></svg></i>${t.n}</button>`).join('');
+const segPick=(el,v)=>el.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);if(el.id==='nTypes')b.style.borderColor=on?b.style.getPropertyValue('--c'):''});
+$('nTypes').onclick=e=>{const b=e.target.closest('button');if(b){nType=b.dataset.v;segPick($('nTypes'),nType)}};
+$('nPri').onclick=e=>{const b=e.target.closest('button');if(b){nPri=b.dataset.v;segPick($('nPri'),nPri)}};
+const hint=(on,tx)=>{picking=on;$('hint').style.display=on?'block':'none';if(tx)$('hint').textContent=tx;map.getContainer().style.cursor=on?'crosshair':''};
+$('addBtn').onclick=()=>{manual=false;hint(true,'اضغط على الخريطة لتحديد موقع الملاحظة');$('side').classList.remove('open')};
+map.on('click',e=>{if(!picking)return;hint(false);
+ if(manual){manual=false;sendPos({lat:e.latlng.lat,lng:e.latlng.lng,acc:0,ts:Date.now()},true);toast('تم تحديث موقعك يدويًا');return}
+ pickLL=e.latlng;$('nLoc').textContent='الإحداثيات: '+pickLL.lat.toFixed(5)+' , '+pickLL.lng.toFixed(5);$('nTx').value='';$('nErr').textContent='';segPick($('nTypes'),nType);segPick($('nPri'),nPri='n');$('noteM').classList.add('on');setTimeout(()=>$('nTx').focus(),50)});
+$('nCancel').onclick=()=>$('noteM').classList.remove('on');
+$('noteF').onsubmit=e=>{e.preventDefault();const text=$('nTx').value.trim();if(!text){$('nErr').textContent='اكتب وصف الملاحظة';return}
+ const n={type:nType,pri:nPri,text,lat:pickLL.lat,lng:pickLL.lng,uid:me.uid,name:me.name,site:me.site,ts:Date.now(),done:false};
+ store.addNote(n).then(()=>{$('noteM').classList.remove('on');toast('تم نشر الملاحظة للجميع')}).catch(err=>{$('nErr').textContent='تعذّر النشر: '+(err?.message||err)})};
+
+/* ---------- المستخدم ---------- */
+let role='member';
+$('jRole').onclick=e=>{const b=e.target.closest('button');if(!b)return;role=b.dataset.v;segPick($('jRole'),role);$('pinBox').hidden=role!=='sup'};
+$('joinF').onsubmit=async e=>{e.preventDefault();$('jErr').textContent='';
+ const m={uid:me?.uid||null,name:$('jName').value.trim(),site:$('jSite').value.trim(),room:$('jRoom').value.trim().toUpperCase(),role,pin:$('jPin').value};
+ if(!m.name||!m.site||!m.room){$('jErr').textContent='أكمل جميع الحقول';return}
+ if(role==='sup'&&!m.pin){$('jErr').textContent='أدخل رمز المشرف';return}
+ try{await start(m)}catch(err){$('jErr').textContent=err?.message||String(err)}};
+$('meBtn').onclick=()=>{if(!me)return;$('meName').textContent=me.name;$('meInfo').textContent=me.site+' · '+(me.role==='sup'?'مشرف':'فرد')+' · فريق '+me.room;$('meM').classList.add('on')};
+$('meClose').onclick=()=>$('meM').classList.remove('on');
+$('manualBtn').onclick=()=>{$('meM').classList.remove('on');manual=true;hint(true,'اضغط على الخريطة لتحديد موقعك')};
+$('outBtn').onclick=()=>{ls.set('opsmap-me',null);location.reload()};
+const toast=(t,red)=>{const el=$('toast');el.textContent=t;el.style.background=red?'var(--danger)':'var(--brand)';el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',4500)};
+const fail=err=>toast('خطأ: '+(err?.message||err),true);
+
+async function start(m){
+ store=window.OPSMAP_FIREBASE?FireStore():DemoStore();
+ const uid=await store.init(m);
+ me={...m,uid};delete me.pin;ls.set('opsmap-me',{...me,pin:m.role==='sup'?m.pin:''});
+ $('joinM').classList.remove('on');$('meBtn').textContent=me.name+(me.role==='sup'?' · مشرف':'');
+ $('mode').className='pill'+(store.demo?' demo':'');$('modeTx').textContent=store.demo?'وضع تجريبي':'متصل مباشر';
+ store.onNotes(list=>{
+  const prev=notes;notes=Object.fromEntries(list.map(n=>[n.id,n]));
+  if(!firstNotes&&me.role==='sup')for(const n of list)if(!prev[n.id]&&n.uid!==me.uid)toast((n.pri==='u'?'عاجل: ':'ملاحظة جديدة: ')+(TY[n.type]?.n||'')+' — '+n.name,n.pri==='u');
+  firstNotes=false;drawNotes()});
+ if(me.role==='sup')store.onMembers(list=>{members=Object.fromEntries(list.filter(x=>x.uid!==me.uid).map(x=>[x.uid,x]));drawMembers()});
+ setTab(me.role==='sup'?'mem':'notes');
+ startGps();
+}
+
+/* ---------- التخزين: Firebase (تشغيل فعلي) ---------- */
+function FireStore(){
+ const app=firebase.apps.length?firebase.app():firebase.initializeApp(window.OPSMAP_FIREBASE);
+ const auth=firebase.auth(),db=firebase.firestore();let base;
+ return{demo:false,
+  async init(m){
+   const cred=auth.currentUser?{user:auth.currentUser}:await auth.signInAnonymously();const uid=cred.user.uid;base=db.collection('rooms').doc(m.room);
+   if(m.role==='sup'){try{await base.collection('supervisors').doc(uid).set({pin:m.pin,name:m.name,ts:Date.now()})}catch(e){throw new Error('رمز الفريق أو رمز المشرف غير صحيح')}}
+   try{await base.collection('notes').limit(1).get()}catch(e){throw new Error('رمز الفريق غير صحيح')}
+   return uid},
+  upsertMe:d=>base.collection('members').doc(d.uid).set(d),
+  addNote:n=>base.collection('notes').add(n),
+  updateNote:(id,p)=>base.collection('notes').doc(id).update(p),
+  deleteNote:id=>base.collection('notes').doc(id).delete(),
+  onNotes(cb){base.collection('notes').orderBy('ts','desc').limit(500).onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),fail)},
+  onMembers(cb){base.collection('members').onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),uid:d.id}))),fail)}
+ };
+}
+
+/* ---------- التخزين: وضع تجريبي (على هذا الجهاز + بين التبويبات) ---------- */
+function DemoStore(){
+ let key,bc,nCb,mCb;
+ const SIM=[['نقيب فهد','البوابة 25',24.4689,39.6105],['ملازم أول خالد','ساحة الحرم الجنوبية',24.4662,39.6117],['رقيب أول ماجد','طريق الملك فيصل',24.4702,39.6142],['عريف سعد','موقف السيارات الشرقي',24.4675,39.6163],['جندي أول عبدالله','بوابة الملك فهد',24.4697,39.6095],['رقيب نايف','شارع أبي ذر',24.4729,39.6118]];
+ const load=()=>ls.get(key)||{notes:{},members:{}};
+ const save=s=>{ls.set(key,s);bc&&bc.postMessage(1);emit()};
+ const sim=()=>{const t=Date.now()/1000;return SIM.map((s,i)=>({uid:'sim'+i,name:s[0],site:s[1],lat:s[2]+Math.sin(t/40+i)*.0006,lng:s[3]+Math.cos(t/55+i*2)*.0006,acc:8,ts:i===5?Date.now()-6*60000:Date.now()-((t*1000+i*7000)%20000)}))};
+ const emit=()=>{const s=load();nCb&&nCb(Object.values(s.notes));mCb&&mCb([...sim(),...Object.values(s.members)])};
+ return{demo:true,
+  async init(m){key='opsmap-demo-'+m.room;try{bc=new BroadcastChannel(key);bc.onmessage=emit}catch(e){}addEventListener('storage',e=>{if(e.key===key)emit()});
+   const s=load();if(!Object.keys(s.notes).length&&!s.seeded){const now=Date.now();
+    [['crowd','i','تكدّس حجاج عند مدخل البوابة، يحتاج تنظيم مسار',24.4686,39.6101,0,14],['sec','u','بلاغ عن شخص مشتبه به قرب المواقف',24.4678,39.6158,2,4],['med','n','حالة إغماء تم التعامل معها ونقلها',24.4659,39.6122,1,35],['svc','n','إنارة معطلة في الممر الجانبي',24.4724,39.6114,5,60],['traffic','i','تعطل مركبة يسبب اختناقًا مروريًا',24.4705,39.6150,3,9]]
+     .forEach(([type,pri,text,lat,lng,i,min],k)=>{s.notes['d'+k]={id:'d'+k,type,pri,text,lat,lng,uid:'sim'+i,name:SIM[i][0],site:SIM[i][1],ts:now-min*60000,done:min>30}});s.seeded=1;ls.set(key,s)}
+   setInterval(emit,4000);return m.uid&&!String(m.uid).startsWith('sim')?m.uid:'u'+Math.random().toString(36).slice(2,10)},
+  async upsertMe(d){const s=load();s.members[d.uid]=d;save(s)},
+  async addNote(n){const s=load();const id='n'+Date.now().toString(36);s.notes[id]={...n,id};save(s)},
+  async updateNote(id,p){const s=load();if(s.notes[id])Object.assign(s.notes[id],p);save(s)},
+  async deleteNote(id){const s=load();delete s.notes[id];save(s)},
+  onNotes(cb){nCb=cb;emit()},onMembers(cb){mCb=cb;emit()}
+ };
+}
+
+/* ---------- البداية ---------- */
+drawFilters();drawList();
+if(window.OPSMAP_FIREBASE){$('modeTx').textContent='متصل مباشر'}else{$('jRoom').value='DEMO';$('modeTx').textContent='وضع تجريبي'}
+if(me){$('jName').value=me.name;$('jSite').value=me.site;$('jRoom').value=me.room;role=me.role;segPick($('jRole'),role);$('pinBox').hidden=role!=='sup';$('jPin').value=me.pin||'';
+ start({...me}).catch(()=>$('joinM').classList.add('on'))}else $('joinM').classList.add('on');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{room} {
+      function roomExists() { return exists(/databases/$(database)/documents/rooms/$(room)/config/main); }
+      function isSup() { return request.auth != null && exists(/databases/$(database)/documents/rooms/$(room)/supervisors/$(request.auth.uid)); }
+
+      // إعدادات الفريق (رمز المشرف): تُنشأ يدويًا من لوحة Firebase ولا يقرؤها أحد من التطبيق
+      match /config/{doc} { allow read, write: if false; }
+
+      // تسجيل المشرف: يُقبل فقط إذا طابق رمز المشرف المحفوظ في الإعدادات
+      match /supervisors/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if request.auth != null && request.auth.uid == uid && roomExists()
+          && request.resource.data.pin == get(/databases/$(database)/documents/rooms/$(room)/config/main).data.supervisorPin;
+      }
+
+      // مواقع الأفراد: كل فرد يكتب موقعه فقط، والمشرف وحده يرى الجميع
+      match /members/{uid} {
+        allow write: if request.auth != null && request.auth.uid == uid && roomExists();
+        allow read: if request.auth != null && (request.auth.uid == uid || isSup());
+      }
+
+      // الملاحظات: تظهر لكل أعضاء الفريق، ويعدّلها صاحبها أو المشرف
+      match /notes/{id} {
+        allow read: if request.auth != null && roomExists();
+        allow create: if request.auth != null && roomExists() && request.resource.data.uid == request.auth.uid;
+        allow update, delete: if request.auth != null && (isSup() || resource.data.uid == request.auth.uid);
+      }
+    }
+  }
+}
